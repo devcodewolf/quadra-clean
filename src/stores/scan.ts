@@ -76,6 +76,7 @@ export const useScanStore = defineStore("scan", () => {
 
   const canGoUp = computed(() => breadcrumbs.value.length > 1);
   const canGoBack = computed(() => navIndex.value > 0);
+  const canGoForward = computed(() => navIndex.value < navHistory.value.length - 1);
 
   const activeDrive = computed<DriveInfo>(() => {
     const found = drives.value.find((d) => d.letter === activeDriveLetter.value);
@@ -148,6 +149,17 @@ export const useScanStore = defineStore("scan", () => {
     selectedNodeId.value = null;
     selectedNode.value = null;
     await refreshBreadcrumbs(prevId);
+    return true;
+  }
+
+  async function goForward(): Promise<boolean> {
+    if (navIndex.value >= navHistory.value.length - 1) return false;
+    navIndex.value += 1;
+    const nextId = navHistory.value[navIndex.value];
+    currentNodeId.value = nextId;
+    selectedNodeId.value = null;
+    selectedNode.value = null;
+    await refreshBreadcrumbs(nextId);
     return true;
   }
 
@@ -316,6 +328,7 @@ export const useScanStore = defineStore("scan", () => {
     breadcrumbs,
     canGoUp,
     canGoBack,
+    canGoForward,
     sortBy,
     sortDir,
     suggestions,
@@ -329,6 +342,7 @@ export const useScanStore = defineStore("scan", () => {
     enterNode,
     goUp,
     goBack,
+    goForward,
     selectRealNode,
     toggleSort,
     selectItem,

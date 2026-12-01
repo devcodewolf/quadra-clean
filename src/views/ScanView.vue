@@ -3,6 +3,7 @@ import { computed, onMounted, onUnmounted } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import {
   ArrowLeft,
+  ArrowRight,
   ArrowUp,
   ChevronRight,
   Columns2,
@@ -46,6 +47,29 @@ function handleGlobalKeydown(event: KeyboardEvent): void {
   if (event.altKey && event.key === "ArrowLeft") {
     event.preventDefault();
     void handleBack();
+    return;
+  }
+  if (event.altKey && event.key === "ArrowRight") {
+    event.preventDefault();
+    void scanStore.goForward();
+  }
+}
+
+function handleMouseDown(event: MouseEvent): void {
+  if (event.button === 3 || event.button === 4) {
+    event.preventDefault();
+  }
+}
+
+function handleMouseUp(event: MouseEvent): void {
+  if (event.button === 3) {
+    event.preventDefault();
+    void handleBack();
+    return;
+  }
+  if (event.button === 4) {
+    event.preventDefault();
+    void scanStore.goForward();
   }
 }
 
@@ -54,10 +78,14 @@ onMounted(() => {
     void scanStore.loadDrives();
   }
   window.addEventListener("keydown", handleGlobalKeydown);
+  window.addEventListener("mousedown", handleMouseDown);
+  window.addEventListener("mouseup", handleMouseUp);
 });
 
 onUnmounted(() => {
   window.removeEventListener("keydown", handleGlobalKeydown);
+  window.removeEventListener("mousedown", handleMouseDown);
+  window.removeEventListener("mouseup", handleMouseUp);
 });
 
 const viewOptions: Array<{ id: ViewMode; label: string }> = [
@@ -80,11 +108,21 @@ function drivePercent(used: number, total: number): number {
         <button
           type="button"
           aria-label="Atrás"
-          title="Atrás (Alt + ←)"
+          title="Atrás (Alt + ← o botón lateral del ratón)"
           class="size-9 rounded-md inline-flex items-center justify-center text-text-secondary hover:bg-accent hover:text-foreground transition-colors duration-150 cursor-pointer"
           @click="handleBack"
         >
           <ArrowLeft class="size-4" :stroke-width="1.5" />
+        </button>
+        <button
+          type="button"
+          aria-label="Adelante"
+          title="Adelante (Alt + → o botón lateral del ratón)"
+          :disabled="!scanStore.canGoForward"
+          class="size-9 rounded-md inline-flex items-center justify-center text-text-secondary hover:bg-accent hover:text-foreground transition-colors duration-150 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+          @click="scanStore.goForward()"
+        >
+          <ArrowRight class="size-4" :stroke-width="1.5" />
         </button>
         <button
           type="button"
