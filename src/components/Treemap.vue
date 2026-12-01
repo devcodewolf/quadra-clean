@@ -378,7 +378,7 @@ watch(containerRef, () => {
   <div
     v-if="scanStore.hasRealIndex"
     ref="containerRef"
-    class="relative w-full h-[540px] flex-1 min-h-[420px] rounded-xl bg-background border border-border-strong overflow-hidden select-none"
+    class="relative w-full h-full flex-1 min-h-[320px] rounded-xl bg-background border border-border-strong overflow-hidden select-none"
   >
     <canvas
       ref="canvasRef"

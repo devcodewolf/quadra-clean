@@ -374,15 +374,23 @@ function drivePercent(used: number, total: number): number {
           </div>
 
           <!-- Active visualization -->
-          <Treemap v-if="uiStore.activeView === 'map'" />
+          <div
+            v-if="uiStore.activeView === 'map'"
+            class="flex-1 min-h-[360px] flex flex-col"
+          >
+            <Treemap />
+          </div>
 
           <TreeView v-else-if="uiStore.activeView === 'tree'" />
 
-          <div v-else class="flex flex-col xl:flex-row gap-3 items-stretch">
-            <div class="w-full xl:w-[240px] 2xl:w-[290px] shrink-0">
+          <div
+            v-else
+            class="flex-1 min-h-[360px] flex flex-col xl:flex-row gap-3 items-stretch"
+          >
+            <div class="w-full xl:w-[250px] 2xl:w-[300px] shrink-0 h-[260px] xl:h-auto min-h-0 flex flex-col">
               <TreeView compact />
             </div>
-            <div class="flex-1 min-w-0">
+            <div class="flex-1 min-w-0 min-h-[320px] flex flex-col">
               <Treemap />
             </div>
           </div>

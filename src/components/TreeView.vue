@@ -175,8 +175,8 @@ function handleKeydown(event: KeyboardEvent): void {
     ref="scrollContainerRef"
     tabindex="0"
     aria-label="Árbol de carpetas y archivos"
-    class="border border-border rounded-xl bg-card overflow-y-auto overflow-x-hidden focus:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-    :class="props.compact ? 'h-[320px] xl:h-[540px]' : 'flex-1 min-h-[360px]'"
+    class="border border-border rounded-xl bg-card overflow-y-auto overflow-x-hidden focus:outline-none focus-visible:ring-1 focus-visible:ring-ring flex-1 min-h-0"
+    :class="props.compact ? 'h-full' : 'min-h-[360px]'"
     @keydown="handleKeydown"
   >
     <!-- Cabecera ordenable -->
