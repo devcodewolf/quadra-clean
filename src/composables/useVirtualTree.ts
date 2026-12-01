@@ -176,6 +176,7 @@ export function useVirtualTree() {
   watch(
     () => [
       scanStore.hasRealIndex,
+      scanStore.indexRevision,
       scanStore.scanStats?.rootPath,
       scanStore.scanStats?.durationMs,
       scanStore.currentNodeId,

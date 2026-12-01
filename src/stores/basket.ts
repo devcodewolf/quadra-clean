@@ -121,6 +121,12 @@ export const useBasketStore = defineStore("basket", () => {
     realEntries.value = [];
   }
 
+  function removeRealNodes(nodeIds: number[]): void {
+    if (nodeIds.length === 0) return;
+    const toRemove = new Set(nodeIds);
+    realEntries.value = realEntries.value.filter((e) => !toRemove.has(e.nodeId));
+  }
+
   function setDeleteMode(mode: DeleteMode): void {
     deleteMode.value = mode;
   }
@@ -142,6 +148,7 @@ export const useBasketStore = defineStore("basket", () => {
     toggleRealNode,
     setRealChecked,
     clearRealEntries,
+    removeRealNodes,
     setDeleteMode,
   };
 });

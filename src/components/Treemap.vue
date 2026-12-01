@@ -412,6 +412,7 @@ onUnmounted(() => {
 watch(
   () => [
     scanStore.hasRealIndex,
+    scanStore.indexRevision,
     scanStore.currentNodeId,
     scanStore.scanStats?.rootPath,
     scanStore.scanStats?.durationMs,

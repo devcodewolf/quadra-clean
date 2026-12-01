@@ -65,6 +65,7 @@ export const useScanStore = defineStore("scan", () => {
   const scanError = ref<string | null>(null);
 
   // Navegación sobre el índice real (Fase 4+)
+  const indexRevision = ref<number>(0);
   const currentNodeId = ref<number>(0);
   const selectedNodeId = ref<number | null>(null);
   const selectedNode = ref<ChildNode | null>(null);
@@ -287,6 +288,24 @@ export const useScanStore = defineStore("scan", () => {
     searchLoading.value = false;
   }
 
+  function applyDeletionSummary(freedBytes: number, deletedIds: number[]): void {
+    if (scanStats.value && freedBytes > 0) {
+      scanStats.value = {
+        ...scanStats.value,
+        totalBytes: Math.max(0, scanStats.value.totalBytes - freedBytes),
+      };
+    }
+    const deletedSet = new Set(deletedIds);
+    if (selectedNodeId.value !== null && deletedSet.has(selectedNodeId.value)) {
+      selectedNodeId.value = null;
+      selectedNode.value = null;
+    }
+    indexRevision.value += 1;
+    void loadDetails(selectedNodeId.value ?? currentNodeId.value);
+    void loadCategoryBreakdown(currentNodeId.value);
+    void loadDrives();
+  }
+
   function toggleSort(column: SortBy): void {
     if (sortBy.value === column) {
       sortDir.value = sortDir.value === "desc" ? "asc" : "desc";
@@ -447,6 +466,7 @@ export const useScanStore = defineStore("scan", () => {
     scanStats,
     scanError,
     hasRealIndex,
+    indexRevision,
     currentNodeId,
     selectedNodeId,
     selectedNode,
@@ -484,6 +504,7 @@ export const useScanStore = defineStore("scan", () => {
     selectRealNodeById,
     runSearch,
     clearSearch,
+    applyDeletionSummary,
     toggleSort,
     selectItem,
     selectDrive,
