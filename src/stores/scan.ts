@@ -3,10 +3,14 @@ import { defineStore } from "pinia";
 import { Channel } from "@tauri-apps/api/core";
 import {
   commands,
+  type BreadcrumbItem,
+  type ChildNode,
   type DriveInfo,
   type ScanEvent,
   type ScanProgress,
   type ScanStats,
+  type SortBy,
+  type SortDir,
 } from "@/lib/bindings";
 import { bytesToGb } from "@/lib/format";
 import {
@@ -56,6 +60,23 @@ export const useScanStore = defineStore("scan", () => {
   const scanStats = ref<ScanStats | null>(null);
   const scanError = ref<string | null>(null);
 
+  // Navegación sobre el índice real (Fase 4+)
+  const currentNodeId = ref<number>(0);
+  const selectedNodeId = ref<number | null>(null);
+  const selectedNode = ref<ChildNode | null>(null);
+  const breadcrumbs = ref<BreadcrumbItem[]>([]);
+  const navHistory = ref<number[]>([0]);
+  const navIndex = ref<number>(0);
+  const sortBy = ref<SortBy>("size");
+  const sortDir = ref<SortDir>("desc");
+
+  const hasRealIndex = computed(
+    () => scanStatus.value === "finished" && scanStats.value !== null,
+  );
+
+  const canGoUp = computed(() => breadcrumbs.value.length > 1);
+  const canGoBack = computed(() => navIndex.value > 0);
+
   const activeDrive = computed<DriveInfo>(() => {
     const found = drives.value.find((d) => d.letter === activeDriveLetter.value);
     if (found) return found;
@@ -86,6 +107,63 @@ export const useScanStore = defineStore("scan", () => {
     if (!q) return MOCK_TREE_ROWS;
     return MOCK_TREE_ROWS.filter((row) => row.name.toLowerCase().includes(q));
   });
+
+  async function refreshBreadcrumbs(nodeId: number): Promise<void> {
+    if (!isTauriEnv()) return;
+    try {
+      breadcrumbs.value = await commands.getBreadcrumbs(nodeId);
+    } catch {
+      breadcrumbs.value = [];
+    }
+  }
+
+  async function enterNode(nodeId: number): Promise<void> {
+    if (!hasRealIndex.value) return;
+    if (nodeId === currentNodeId.value) return;
+
+    currentNodeId.value = nodeId;
+    selectedNodeId.value = null;
+    selectedNode.value = null;
+
+    const trimmed = navHistory.value.slice(0, navIndex.value + 1);
+    trimmed.push(nodeId);
+    navHistory.value = trimmed;
+    navIndex.value = trimmed.length - 1;
+
+    await refreshBreadcrumbs(nodeId);
+  }
+
+  async function goUp(): Promise<void> {
+    if (breadcrumbs.value.length <= 1) return;
+    const parent = breadcrumbs.value[breadcrumbs.value.length - 2];
+    if (!parent) return;
+    await enterNode(parent.id);
+  }
+
+  async function goBack(): Promise<boolean> {
+    if (navIndex.value <= 0) return false;
+    navIndex.value -= 1;
+    const prevId = navHistory.value[navIndex.value];
+    currentNodeId.value = prevId;
+    selectedNodeId.value = null;
+    selectedNode.value = null;
+    await refreshBreadcrumbs(prevId);
+    return true;
+  }
+
+  function selectRealNode(node: ChildNode): void {
+    selectedNodeId.value = node.id;
+    selectedNode.value = node;
+  }
+
+  function toggleSort(column: SortBy): void {
+    if (sortBy.value === column) {
+      sortDir.value = sortDir.value === "desc" ? "asc" : "desc";
+      return;
+    }
+    sortBy.value = column;
+    sortDir.value = column === "name" ? "asc" : "desc";
+  }
 
   async function loadDrives(): Promise<void> {
     drivesLoading.value = true;
@@ -139,6 +217,12 @@ export const useScanStore = defineStore("scan", () => {
       elapsedMs: 0,
     };
     scanError.value = null;
+    currentNodeId.value = 0;
+    selectedNodeId.value = null;
+    selectedNode.value = null;
+    breadcrumbs.value = [];
+    navHistory.value = [0];
+    navIndex.value = 0;
 
     if (!isTauriEnv()) {
       scanStatus.value = "finished";
@@ -154,6 +238,7 @@ export const useScanStore = defineStore("scan", () => {
       if (msg.event === "finished") {
         scanStats.value = msg.data;
         scanStatus.value = "finished";
+        void refreshBreadcrumbs(0);
         return;
       }
       if (msg.event === "cancelled") {
@@ -169,8 +254,7 @@ export const useScanStore = defineStore("scan", () => {
     try {
       await commands.startScan(nextPath, channel);
     } catch (err) {
-      scanError.value =
-        err instanceof Error ? err.message : String(err);
+      scanError.value = err instanceof Error ? err.message : String(err);
       scanStatus.value = "error";
     }
   }
@@ -225,6 +309,15 @@ export const useScanStore = defineStore("scan", () => {
     scanProgress,
     scanStats,
     scanError,
+    hasRealIndex,
+    currentNodeId,
+    selectedNodeId,
+    selectedNode,
+    breadcrumbs,
+    canGoUp,
+    canGoBack,
+    sortBy,
+    sortDir,
     suggestions,
     suggestionsTotalGb,
     filteredTreeRows,
@@ -233,6 +326,11 @@ export const useScanStore = defineStore("scan", () => {
     loadDrives,
     startScan,
     cancelScan,
+    enterNode,
+    goUp,
+    goBack,
+    selectRealNode,
+    toggleSort,
     selectItem,
     selectDrive,
     selectCustomFolder,

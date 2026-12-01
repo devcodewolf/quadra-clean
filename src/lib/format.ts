@@ -65,3 +65,20 @@ export function formatDuration(ms: number): string {
   const rem = Math.round(secs % 60);
   return `${mins} min ${rem} s`;
 }
+
+export function formatEpochDate(epochSecs: number): string {
+  if (!epochSecs || epochSecs <= 0) return "—";
+  const nowMs = Date.now();
+  const dateMs = epochSecs * 1000;
+  const diffDays = Math.floor((nowMs - dateMs) / 86_400_000);
+
+  if (diffDays <= 0) return "hoy";
+  if (diffDays === 1) return "ayer";
+  if (diffDays < 30) return `hace ${diffDays} días`;
+
+  return new Intl.DateTimeFormat("es-ES", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(dateMs));
+}
