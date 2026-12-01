@@ -297,7 +297,7 @@ function drivePercent(used: number, total: number): number {
       </aside>
 
       <!-- Center panel -->
-      <main class="flex-1 min-w-0 p-4 lg:p-5 flex flex-col gap-3.5 overflow-y-auto overflow-x-hidden">
+      <main class="flex-1 min-w-0 min-h-0 p-4 lg:p-5 flex flex-col gap-3.5 overflow-y-auto lg:overflow-hidden overflow-x-hidden">
         <ScanProgressPanel
           v-if="
             scanStore.scanStatus === 'scanning' ||
@@ -376,7 +376,7 @@ function drivePercent(used: number, total: number): number {
           <!-- Active visualization -->
           <div
             v-if="uiStore.activeView === 'map'"
-            class="flex-1 min-h-[360px] flex flex-col"
+            class="flex-1 min-h-0 flex flex-col"
           >
             <Treemap />
           </div>
@@ -385,12 +385,12 @@ function drivePercent(used: number, total: number): number {
 
           <div
             v-else
-            class="flex-1 min-h-[360px] flex flex-col xl:flex-row gap-3 items-stretch"
+            class="flex-1 min-h-0 flex flex-col xl:flex-row gap-3 items-stretch"
           >
-            <div class="w-full xl:w-[250px] 2xl:w-[300px] shrink-0 h-[260px] xl:h-auto min-h-0 flex flex-col">
+            <div class="w-full xl:w-[250px] 2xl:w-[300px] shrink-0 h-[260px] xl:h-full min-h-0 flex flex-col">
               <TreeView compact />
             </div>
-            <div class="flex-1 min-w-0 min-h-[320px] flex flex-col">
+            <div class="flex-1 min-w-0 min-h-[320px] xl:h-full flex flex-col">
               <Treemap />
             </div>
           </div>
