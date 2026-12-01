@@ -29,7 +29,7 @@ Carpetas clave: `src/components`, `src/stores`, `src-tauri/src/{scan,index,rules
 | Fase | Estado | Tag | Notas |
 |---|---|---|---|
 | 0 Esqueleto | completada | fase-0 | Tauri 2 + Vue 3 + Tailwind 4 + shadcn-vue + @fontsource + TS strict |
-| 1 UI con datos de ejemplo | en validación | | TitleBar sin marco, vue-router, Pinia, tema sistema/oscuro/crema y 3 vistas con mocks |
+| 1 UI con datos de ejemplo | completada | fase-1 | TitleBar sin marco, vue-router, Pinia, tema sistema/oscuro/crema y 3 vistas con mocks |
 | 2 Unidades | pendiente | | |
 | 3 Escáner e índice | pendiente | | |
 | 4 Árbol | pendiente | | |
