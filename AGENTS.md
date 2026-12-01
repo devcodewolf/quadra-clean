@@ -33,7 +33,7 @@ Carpetas clave: `src/components`, `src/stores`, `src-tauri/src/{scan,index,rules
 | 2 Unidades | completada | fase-2 | `drives.rs` (sysinfo 0.40), `tauri-specta` -> `bindings.ts`, Inicio real + `plugin-dialog` |
 | 3 Escáner e índice | completada | fase-3 | Índice 40 B/nodo (`lasso`), escáner paralelo `rayon` + `read_dir`, progreso/cancelación y RAM real |
 | 4 Árbol | completada | fase-4 | `get_children` paginado, `TreeView` virtualizado (`@tanstack/vue-virtual`), breadcrumb, teclado y ratón |
-| 5 Mapa | en validación | | `layout.rs` squarified, `get_treemap`, `Treemap.vue` en Canvas 2D nítido y vista Ambos sincronizada |
+| 5 Mapa | completada | fase-5 | `layout.rs` squarified, `get_treemap`, `Treemap.vue` en Canvas 2D nítido y vista Ambos sincronizada |
 | 6 Detalles y seguridad | pendiente | | |
 | 7 Búsqueda | pendiente | | |
 | 8 Cesta y borrado | pendiente | | |
