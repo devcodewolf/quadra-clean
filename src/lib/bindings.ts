@@ -50,4 +50,5 @@ export type ScanStats = {
 	totalBytes: number,
 	inaccessibleFolders: number,
 	durationMs: number,
+	ramBytes: number,
 };

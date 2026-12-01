@@ -4,7 +4,7 @@ import { RouterLink } from "vue-router";
 import { Check, Loader2, ShieldAlert, Trash2 } from "@lucide/vue";
 import { useScanStore } from "@/stores/scan";
 import { useBasketStore } from "@/stores/basket";
-import { formatCount, formatDuration, formatGb } from "@/lib/format";
+import { formatBytes, formatCount, formatDuration, formatGb } from "@/lib/format";
 
 const scanStore = useScanStore();
 const basketStore = useBasketStore();
@@ -44,6 +44,12 @@ const inaccessibleCount = computed(() => {
   }
   return scanStore.scanStats?.inaccessibleFolders ?? 0;
 });
+
+const ramLabel = computed(() => {
+  const bytes = scanStore.scanStats?.ramBytes;
+  if (!bytes || bytes <= 0) return null;
+  return formatBytes(bytes);
+});
 </script>
 
 <template>
@@ -69,10 +75,14 @@ const inaccessibleCount = computed(() => {
       <span
         v-if="inaccessibleCount > 0"
         class="inline-flex items-center gap-1 text-care"
-        title="Carpetas sin permiso de lectura omitidas durante el escaneo"
+        title="Carpetas protegidas por Windows que requieren permisos de administrador para abrirse"
       >
         <ShieldAlert class="size-3.5" :stroke-width="1.6" />
         {{ formatCount(inaccessibleCount) }} sin acceso
+      </span>
+
+      <span v-if="ramLabel" class="hidden sm:inline">
+        RAM {{ ramLabel }}
       </span>
     </div>
 

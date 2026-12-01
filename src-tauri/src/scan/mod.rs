@@ -8,6 +8,7 @@ use parking_lot::Mutex;
 use rayon::prelude::*;
 use serde::Serialize;
 use specta::Type;
+use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 
 use crate::index::{NodeKind, ScanIndex};
 
@@ -44,6 +45,8 @@ pub struct ScanStats {
     pub inaccessible_folders: u32,
     #[specta(type = specta_typescript::Number)]
     pub duration_ms: u64,
+    #[specta(type = specta_typescript::Number)]
+    pub ram_bytes: u64,
 }
 
 /// Eventos enviados por el canal Tauri durante un escaneo.
@@ -69,6 +72,21 @@ impl std::fmt::Display for ScanError {
             ScanError::Cancelled => write!(f, "Escaneo cancelado por el usuario"),
         }
     }
+}
+
+fn current_process_ram_bytes() -> u64 {
+    let Ok(pid) = sysinfo::get_current_pid() else {
+        return 0;
+    };
+    let Ok(mut sys) = System::new() else {
+        return 0;
+    };
+    sys.refresh_processes_specifics(
+        ProcessesToUpdate::Some(&[pid]),
+        true,
+        ProcessRefreshKind::nothing().with_memory(),
+    );
+    sys.process(pid).map_or(0, |p| p.memory())
 }
 
 fn modified_secs(meta: &fs::Metadata) -> u64 {
@@ -292,6 +310,7 @@ where
         total_bytes: index.root_size(),
         inaccessible_folders: index.inaccessible_folders,
         duration_ms: started.elapsed().as_millis() as u64,
+        ram_bytes: current_process_ram_bytes(),
     };
 
     Ok((index, stats))
