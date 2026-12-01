@@ -28,7 +28,7 @@ Carpetas clave: `src/components`, `src/stores`, `src-tauri/src/{scan,index,rules
 ## Estado de fases
 | Fase | Estado | Tag | Notas |
 |---|---|---|---|
-| 0 Esqueleto | en progreso | | Pasos 0.1–0.4 y 0.6 (git + AGENTS.md) listos; pendiente 0.5 (@fontsource) |
+| 0 Esqueleto | completada | fase-0 | Tauri 2 + Vue 3 + Tailwind 4 + shadcn-vue + @fontsource + TS strict |
 | 1 UI con datos de ejemplo | pendiente | | |
 | 2 Unidades | pendiente | | |
 | 3 Escáner e índice | pendiente | | |
