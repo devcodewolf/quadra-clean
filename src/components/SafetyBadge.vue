@@ -28,7 +28,7 @@ const levels: Array<{ key: SafetyLevel; title: string }> = [
     role="img"
     :aria-label="SAFETY_META[props.level].ariaLabel"
     :title="SAFETY_META[props.level].ariaLabel"
-    class="inline-block size-2 rounded-full shrink-0 ring-2 ring-background"
+    class="inline-block size-2 m-[2px] rounded-full shrink-0 ring-2 ring-background"
     :class="SAFETY_META[props.level].dotClass"
   />
 
@@ -45,7 +45,7 @@ const levels: Array<{ key: SafetyLevel; title: string }> = [
       <span
         v-for="item in levels"
         :key="item.key"
-        class="text-center py-2 px-1 rounded-md text-[13px] font-semibold transition-colors duration-150"
+        class="flex items-center justify-center text-center leading-tight py-2 px-1.5 rounded-md text-[13px] font-semibold transition-colors duration-150"
         :class="
           props.level === item.key
             ? [SAFETY_META[item.key].solidBgClass, 'text-background']

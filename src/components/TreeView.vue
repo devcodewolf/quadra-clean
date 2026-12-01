@@ -24,20 +24,20 @@ function barWidth(sizeGb: number): string {
 
 <template>
   <div
-    class="border border-border rounded-xl bg-card overflow-auto"
-    :class="props.compact ? 'h-[540px]' : 'flex-1 min-h-0'"
+    class="border border-border rounded-xl bg-card overflow-y-auto overflow-x-hidden"
+    :class="props.compact ? 'h-[320px] xl:h-[540px]' : 'flex-1 min-h-0'"
   >
-    <div :class="props.compact ? 'w-full' : 'min-w-[720px]'">
+    <div class="w-full">
       <div
         v-if="!props.compact"
-        class="grid grid-cols-[minmax(0,1fr)_150px_84px_64px_92px_108px] gap-3 px-3.5 py-2.5 text-[11px] font-semibold tracking-[0.06em] uppercase text-muted-foreground border-b border-border sticky top-0 bg-card z-10"
+        class="grid grid-cols-[minmax(0,1fr)_100px_76px] xl:grid-cols-[minmax(0,1fr)_120px_80px_58px_82px_96px] gap-2.5 px-3.5 py-2.5 text-[11px] font-semibold tracking-[0.06em] uppercase text-muted-foreground border-b border-border sticky top-0 bg-card z-10"
       >
         <span>Nombre</span>
         <span>Proporción</span>
         <span class="text-right">Tamaño</span>
-        <span class="text-right">Disco</span>
-        <span class="text-right">Archivos</span>
-        <span>Modificado</span>
+        <span class="hidden xl:block text-right">Disco</span>
+        <span class="hidden xl:block text-right">Archivos</span>
+        <span class="hidden xl:block">Modificado</span>
       </div>
 
       <button
@@ -47,15 +47,15 @@ function barWidth(sizeGb: number): string {
         class="w-full text-left items-center transition-colors duration-150 cursor-pointer hover:bg-surface-2"
         :class="[
           props.compact
-            ? 'grid grid-cols-[minmax(0,1fr)_72px] gap-2 px-3 py-1.5'
-            : 'grid grid-cols-[minmax(0,1fr)_150px_84px_64px_92px_108px] gap-3 px-3.5 py-1.5',
+            ? 'grid grid-cols-[minmax(0,1fr)_68px] gap-2 px-3 py-1.5'
+            : 'grid grid-cols-[minmax(0,1fr)_100px_76px] xl:grid-cols-[minmax(0,1fr)_120px_80px_58px_82px_96px] gap-2.5 px-3.5 py-1.5',
           row.itemId && row.itemId === scanStore.selectedItemId ? 'bg-surface-2' : 'bg-transparent',
         ]"
         @click="row.itemId && scanStore.selectItem(row.itemId)"
       >
         <span
-          class="flex items-center gap-2 min-w-0"
-          :style="{ paddingLeft: `${row.depth * 16}px` }"
+          class="flex items-center gap-1.5 min-w-0"
+          :style="{ paddingLeft: `${row.depth * 14}px` }"
         >
           <ChevronRight
             class="size-3 shrink-0 text-muted-foreground transition-transform duration-150"
@@ -93,13 +93,13 @@ function barWidth(sizeGb: number): string {
           <span class="text-right num text-xs text-foreground">
             {{ formatGb(row.sizeGb) }}
           </span>
-          <span class="text-right num text-xs text-muted-foreground">
+          <span class="hidden xl:block text-right num text-xs text-muted-foreground">
             {{ formatPercent(row.sizeGb, scanStore.activeDrive.usedGb) }}
           </span>
-          <span class="text-right num text-xs text-muted-foreground">
+          <span class="hidden xl:block text-right num text-xs text-muted-foreground">
             {{ formatCount(row.files) }}
           </span>
-          <span class="text-xs text-muted-foreground truncate">
+          <span class="hidden xl:block text-xs text-muted-foreground truncate">
             {{ row.modified }}
           </span>
         </template>

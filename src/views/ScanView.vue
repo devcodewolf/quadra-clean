@@ -130,10 +130,10 @@ function drivePercent(used: number, total: number): number {
     </div>
 
     <!-- 3-column workspace -->
-    <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto xl:overflow-hidden">
+    <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden overflow-x-hidden">
       <!-- Left sidebar -->
       <aside
-        class="w-full lg:w-[252px] shrink-0 p-4 border-b lg:border-b-0 lg:border-r border-border bg-sidebar flex flex-col gap-5 overflow-y-auto"
+        class="w-full lg:w-[232px] xl:w-[252px] shrink-0 p-4 border-b lg:border-b-0 lg:border-r border-border bg-sidebar flex flex-col gap-5 overflow-y-auto overflow-x-hidden"
       >
         <section class="flex flex-col gap-2">
           <h2 class="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
@@ -188,7 +188,7 @@ function drivePercent(used: number, total: number): number {
       </aside>
 
       <!-- Center panel -->
-      <main class="flex-1 min-w-0 p-4 lg:p-5 flex flex-col gap-3.5 overflow-y-auto">
+      <main class="flex-1 min-w-0 p-4 lg:p-5 flex flex-col gap-3.5 overflow-y-auto overflow-x-hidden">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div class="flex flex-col gap-0.5">
             <span class="text-xs text-muted-foreground">
@@ -256,7 +256,7 @@ function drivePercent(used: number, total: number): number {
         <TreeView v-else-if="uiStore.activeView === 'tree'" />
 
         <div v-else class="flex flex-col xl:flex-row gap-3 items-stretch">
-          <div class="w-full xl:w-[320px] shrink-0">
+          <div class="w-full xl:w-[240px] 2xl:w-[290px] shrink-0">
             <TreeView compact />
           </div>
           <div class="flex-1 min-w-0">

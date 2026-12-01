@@ -32,7 +32,7 @@ async function copyPath(): Promise<void> {
 <template>
   <aside
     aria-label="Detalles"
-    class="w-full xl:w-[300px] shrink-0 p-[18px] border-t xl:border-t-0 xl:border-l border-border bg-sidebar flex flex-col gap-[18px] overflow-y-auto"
+    class="w-full lg:w-[272px] xl:w-[300px] shrink-0 p-[18px] border-t lg:border-t-0 lg:border-l border-border bg-sidebar flex flex-col gap-[18px] overflow-y-auto overflow-x-hidden"
   >
     <div class="flex flex-col gap-1.5">
       <span class="inline-flex items-center gap-1.5 text-xs text-text-secondary">

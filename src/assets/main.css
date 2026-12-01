@@ -6,6 +6,7 @@
 
 /* ---------- Tema claro (crema) ---------- */
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
 
   --background: #F6F2EA;
@@ -59,6 +60,7 @@
 
 /* ---------- Tema oscuro ---------- */
 .dark {
+  color-scheme: dark;
   --background: #0B0E13;
   --foreground: #E6EAF0;
   --card: #12161D;
@@ -170,10 +172,30 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--border-strong);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--muted-foreground);
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground font-sans antialiased overflow-x-hidden;
     font-size: 14px;
   }
 
