@@ -25,6 +25,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
         commands::list_drives,
         commands::start_scan,
         commands::cancel_scan,
+        commands::get_children,
+        commands::get_breadcrumbs,
     ])
 }
 

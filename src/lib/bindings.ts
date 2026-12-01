@@ -11,9 +11,41 @@ export const commands = {
 	startScan: (path: string, onEvent: Channel<ScanEvent>, options?: InvokeOptions) => __TAURI_INVOKE<null>("start_scan", { path, onEvent }, options),
 	/**  Cancela el escaneo en curso (si lo hay) de forma inmediata. */
 	cancelScan: (options?: InvokeOptions) => __TAURI_INVOKE<void>("cancel_scan", undefined, options),
+	/**  Devuelve una página de hijos directos de `node_id` desde el índice en memoria. */
+	getChildren: (nodeId: number, offset: number, limit: number, sortBy: SortBy, sortDir: SortDir, options?: InvokeOptions) => __TAURI_INVOKE<ChildrenPage>("get_children", { nodeId, offset, limit, sortBy, sortDir }, options),
+	/**  Devuelve la ruta de migas de pan desde la raíz hasta `node_id`. */
+	getBreadcrumbs: (nodeId: number, options?: InvokeOptions) => __TAURI_INVOKE<BreadcrumbItem[]>("get_breadcrumbs", { nodeId }, options),
 };
 
 /* Types */
+/**  Elemento de la barra de ruta (migas de pan). */
+export type BreadcrumbItem = {
+	id: number,
+	name: string,
+};
+
+/**  Resumen de un hijo devuelto al frontend para la vista de árbol. */
+export type ChildNode = {
+	id: number,
+	parentId: number,
+	name: string,
+	isDir: boolean,
+	hasChildren: boolean,
+	size: number,
+	files: number,
+	modified: number,
+	category: number,
+	safety: number,
+};
+
+/**  Página de hijos directos de una carpeta. */
+export type ChildrenPage = {
+	parentId: number,
+	parentSize: number,
+	totalCount: number,
+	items: ChildNode[],
+};
+
 /**  Información básica de una unidad montada en el sistema. */
 export type DriveInfo = {
 	letter: string,
@@ -52,3 +84,7 @@ export type ScanStats = {
 	durationMs: number,
 	ramBytes: number,
 };
+
+export type SortBy = "size" | "name" | "modified";
+
+export type SortDir = "desc" | "asc";

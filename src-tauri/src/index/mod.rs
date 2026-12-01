@@ -1,9 +1,63 @@
 use std::path::PathBuf;
 
 use lasso::{Rodeo, Spur};
+use serde::{Deserialize, Serialize};
+use specta::Type;
 
 /// Centinela para indicar ausencia de nodo (padre de raíz, sin hijos o fin de hermanos).
 pub const NONE_NODE: u32 = u32::MAX;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum SortBy {
+    Size,
+    Name,
+    Modified,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum SortDir {
+    Desc,
+    Asc,
+}
+
+/// Resumen de un hijo devuelto al frontend para la vista de árbol.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ChildNode {
+    pub id: u32,
+    pub parent_id: u32,
+    pub name: String,
+    pub is_dir: bool,
+    pub has_children: bool,
+    #[specta(type = specta_typescript::Number)]
+    pub size: u64,
+    pub files: u32,
+    #[specta(type = specta_typescript::Number)]
+    pub modified: u64,
+    pub category: u8,
+    pub safety: u8,
+}
+
+/// Página de hijos directos de una carpeta.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ChildrenPage {
+    pub parent_id: u32,
+    #[specta(type = specta_typescript::Number)]
+    pub parent_size: u64,
+    pub total_count: u32,
+    pub items: Vec<ChildNode>,
+}
+
+/// Elemento de la barra de ruta (migas de pan).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct BreadcrumbItem {
+    pub id: u32,
+    pub name: String,
+}
 
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -225,6 +279,129 @@ impl ScanIndex {
         }
         out
     }
+
+    fn to_child_node(&self, id: u32) -> ChildNode {
+        let node = &self.nodes[id as usize];
+        ChildNode {
+            id,
+            parent_id: node.parent,
+            name: self.node_name(id).to_string(),
+            is_dir: node.is_dir(),
+            has_children: node.first_child != NONE_NODE,
+            size: node.size,
+            files: node.files,
+            modified: node.modified,
+            category: node.category,
+            safety: node.safety,
+        }
+    }
+
+    /// Devuelve una página de hijos directos de `parent_id`, con orden y paginación.
+    ///
+    /// Si el orden es el predeterminado (`Size` + `Desc`), recorre la lista enlazada
+    /// directamente sin reordenar (óptimo para carpetas con decenas de miles de hijos).
+    pub fn get_children_page(
+        &self,
+        parent_id: u32,
+        offset: u32,
+        limit: u32,
+        sort_by: SortBy,
+        sort_dir: SortDir,
+    ) -> Option<ChildrenPage> {
+        let parent = self.nodes.get(parent_id as usize)?;
+        let parent_size = parent.size;
+        let capped_limit = limit.clamp(1, 500) as usize;
+        let start = offset as usize;
+
+        if sort_by == SortBy::Size && sort_dir == SortDir::Desc {
+            let mut total: u32 = 0;
+            let mut items: Vec<ChildNode> = Vec::with_capacity(capped_limit.min(64));
+            let mut cur = parent.first_child;
+
+            while cur != NONE_NODE {
+                let node = &self.nodes[cur as usize];
+                if !node.deleted {
+                    let idx = total as usize;
+                    if idx >= start && items.len() < capped_limit {
+                        items.push(self.to_child_node(cur));
+                    }
+                    total = total.saturating_add(1);
+                }
+                cur = node.next_sibling;
+            }
+
+            return Some(ChildrenPage {
+                parent_id,
+                parent_size,
+                total_count: total,
+                items,
+            });
+        }
+
+        let mut ids: Vec<u32> = Vec::new();
+        let mut cur = parent.first_child;
+        while cur != NONE_NODE {
+            let node = &self.nodes[cur as usize];
+            if !node.deleted {
+                ids.push(cur);
+            }
+            cur = node.next_sibling;
+        }
+
+        ids.sort_unstable_by(|&a, &b| {
+            let na = &self.nodes[a as usize];
+            let nb = &self.nodes[b as usize];
+            let ord = match sort_by {
+                SortBy::Size => na.size.cmp(&nb.size),
+                SortBy::Name => self
+                    .interner
+                    .resolve(&na.name)
+                    .to_lowercase()
+                    .cmp(&self.interner.resolve(&nb.name).to_lowercase()),
+                SortBy::Modified => na.modified.cmp(&nb.modified),
+            };
+            match sort_dir {
+                SortDir::Asc => ord,
+                SortDir::Desc => ord.reverse(),
+            }
+        });
+
+        let total_count = ids.len() as u32;
+        let items = ids
+            .into_iter()
+            .skip(start)
+            .take(capped_limit)
+            .map(|id| self.to_child_node(id))
+            .collect();
+
+        Some(ChildrenPage {
+            parent_id,
+            parent_size,
+            total_count,
+            items,
+        })
+    }
+
+    /// Devuelve el camino desde la raíz hasta `node_id` para la barra de ruta clicable.
+    pub fn get_breadcrumbs(&self, node_id: u32) -> Vec<BreadcrumbItem> {
+        if self.nodes.get(node_id as usize).is_none() {
+            return Vec::new();
+        }
+
+        let mut chain = Vec::new();
+        let mut cur = node_id;
+        while cur != NONE_NODE {
+            let name = if cur == 0 {
+                self.root_path.to_string_lossy().into_owned()
+            } else {
+                self.node_name(cur).to_string()
+            };
+            chain.push(BreadcrumbItem { id: cur, name });
+            cur = self.nodes[cur as usize].parent;
+        }
+        chain.reverse();
+        chain
+    }
 }
 
 #[cfg(test)]
@@ -284,5 +461,65 @@ mod tests {
 
         assert_eq!(index.nodes[nm_a as usize].name, index.nodes[nm_b as usize].name);
         assert_eq!(index.node_name(nm_a), "node_modules");
+    }
+
+    #[test]
+    fn get_children_page_paginates_and_sorts() {
+        let mut index = ScanIndex::new(PathBuf::from("C:\\Root"));
+        let _c = index.add_node(0, "charlie.txt", NodeKind::File, 100, 300);
+        let _a = index.add_node(0, "alpha.txt", NodeKind::File, 500, 100);
+        let _b = index.add_node(0, "beta.txt", NodeKind::File, 300, 200);
+        index.finalize();
+
+        // Predeterminado: Size Desc con paginación
+        let page1 = index
+            .get_children_page(0, 0, 2, SortBy::Size, SortDir::Desc)
+            .expect("page1");
+        assert_eq!(page1.total_count, 3);
+        assert_eq!(page1.parent_size, 900);
+        assert_eq!(
+            page1.items.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(),
+            vec!["alpha.txt", "beta.txt"]
+        );
+
+        let page2 = index
+            .get_children_page(0, 2, 2, SortBy::Size, SortDir::Desc)
+            .expect("page2");
+        assert_eq!(
+            page2.items.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(),
+            vec!["charlie.txt"]
+        );
+
+        // Orden por nombre ascendente
+        let by_name = index
+            .get_children_page(0, 0, 10, SortBy::Name, SortDir::Asc)
+            .expect("by_name");
+        assert_eq!(
+            by_name.items.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(),
+            vec!["alpha.txt", "beta.txt", "charlie.txt"]
+        );
+
+        // Orden por fecha descendente
+        let by_mod = index
+            .get_children_page(0, 0, 10, SortBy::Modified, SortDir::Desc)
+            .expect("by_mod");
+        assert_eq!(
+            by_mod.items.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(),
+            vec!["charlie.txt", "beta.txt", "alpha.txt"]
+        );
+    }
+
+    #[test]
+    fn get_breadcrumbs_builds_chain_from_root() {
+        let mut index = ScanIndex::new(PathBuf::from("C:\\"));
+        let users = index.add_node(0, "Users", NodeKind::Dir, 0, 0);
+        let raul = index.add_node(users, "Raul", NodeKind::Dir, 0, 0);
+        index.finalize();
+
+        let crumbs = index.get_breadcrumbs(raul);
+        assert_eq!(
+            crumbs.iter().map(|c| (c.id, c.name.as_str())).collect::<Vec<_>>(),
+            vec![(0, "C:\\"), (users, "Users"), (raul, "Raul")]
+        );
     }
 }

@@ -6,6 +6,7 @@ use tauri::ipc::Channel;
 use tauri::State;
 
 use crate::drives::{self, DriveInfo};
+use crate::index::{BreadcrumbItem, ChildrenPage, SortBy, SortDir};
 use crate::scan::{self, ScanError, ScanEvent};
 use crate::AppState;
 
@@ -76,4 +77,40 @@ pub fn cancel_scan(state: State<'_, AppState>) {
     if let Some(flag) = state.cancel_flag.lock().as_ref() {
         flag.store(true, Ordering::Relaxed);
     }
+}
+
+/// Devuelve una página de hijos directos de `node_id` desde el índice en memoria.
+#[tauri::command]
+#[specta::specta]
+pub fn get_children(
+    node_id: u32,
+    offset: u32,
+    limit: u32,
+    sort_by: SortBy,
+    sort_dir: SortDir,
+    state: State<'_, AppState>,
+) -> Result<ChildrenPage, String> {
+    let guard = state.index.read();
+    let index = guard
+        .as_ref()
+        .ok_or_else(|| "No hay ningún escaneo activo".to_string())?;
+
+    index
+        .get_children_page(node_id, offset, limit, sort_by, sort_dir)
+        .ok_or_else(|| format!("Nodo no encontrado: {node_id}"))
+}
+
+/// Devuelve la ruta de migas de pan desde la raíz hasta `node_id`.
+#[tauri::command]
+#[specta::specta]
+pub fn get_breadcrumbs(
+    node_id: u32,
+    state: State<'_, AppState>,
+) -> Result<Vec<BreadcrumbItem>, String> {
+    let guard = state.index.read();
+    let index = guard
+        .as_ref()
+        .ok_or_else(|| "No hay ningún escaneo activo".to_string())?;
+
+    Ok(index.get_breadcrumbs(node_id))
 }
