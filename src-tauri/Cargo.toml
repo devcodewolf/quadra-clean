@@ -27,6 +27,8 @@ specta = { version = "=2.0.0-rc.28", features = ["derive", "function"] }
 specta-typescript = "=0.0.15"
 tauri-specta = { version = "=2.0.0-rc.29", features = ["derive", "typescript"] }
 tauri-plugin-dialog = "2.9.0"
+lasso = "0.7.3"
+parking_lot = "0.13.0"
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
