@@ -107,8 +107,8 @@ export type TreemapRect = {
 	depth: number,
 	category: number,
 	safety: number,
-	x: number | null,
-	y: number | null,
-	w: number | null,
-	h: number | null,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
 };

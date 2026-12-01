@@ -23,9 +23,13 @@ pub struct TreemapRect {
     pub depth: u8,
     pub category: u8,
     pub safety: u8,
+    #[specta(type = specta_typescript::Number)]
     pub x: f32,
+    #[specta(type = specta_typescript::Number)]
     pub y: f32,
+    #[specta(type = specta_typescript::Number)]
     pub w: f32,
+    #[specta(type = specta_typescript::Number)]
     pub h: f32,
 }
 
@@ -202,9 +206,7 @@ pub fn build_treemap(
     max_depth: u8,
     min_px: f32,
 ) -> Option<Vec<TreemapRect>> {
-    if index.nodes.get(root_id as usize).is_none() {
-        return None;
-    }
+    index.nodes.get(root_id as usize)?;
 
     let w = f64::from(width);
     let h = f64::from(height);

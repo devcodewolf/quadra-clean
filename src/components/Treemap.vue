@@ -1,19 +1,430 @@
 <script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { Lock } from "@lucide/vue";
 import SafetyBadge from "@/components/SafetyBadge.vue";
+import { commands, type TreemapRect } from "@/lib/bindings";
 import { useScanStore } from "@/stores/scan";
+import { useUiStore } from "@/stores/ui";
+import { formatBytes, formatCount, formatPercent } from "@/lib/format";
+import {
+  adjustHexBrightness,
+  readTreemapPalette,
+  resolveCategoryIndex,
+  type TreemapThemePalette,
+} from "@/lib/treemapColors";
 
 const scanStore = useScanStore();
+const uiStore = useUiStore();
+
+const containerRef = ref<HTMLElement | null>(null);
+const canvasRef = ref<HTMLCanvasElement | null>(null);
+
+const rects = ref<TreemapRect[]>([]);
+const hoveredRect = ref<TreemapRect | null>(null);
+const mousePos = ref<{ x: number; y: number }>({ x: 0, y: 0 });
+const canvasSize = ref<{ w: number; h: number }>({ w: 0, h: 0 });
+const isZooming = ref<boolean>(false);
+
+let resizeObserver: ResizeObserver | null = null;
+let fetchSeq = 0;
+let resizeRaf: number | null = null;
+
+const totalRootBytes = computed(() => {
+  let sum = 0;
+  for (const r of rects.value) {
+    if (r.depth === 1) sum += r.size;
+  }
+  return sum > 0 ? sum : (scanStore.scanStats?.totalBytes ?? 0);
+});
+
+const tooltipStyle = computed(() => {
+  const pad = 14;
+  const tipW = 240;
+  const tipH = 96;
+  let left = mousePos.value.x + pad;
+  let top = mousePos.value.y + pad;
+
+  if (left + tipW > canvasSize.value.w) {
+    left = Math.max(8, mousePos.value.x - tipW - pad);
+  }
+  if (top + tipH > canvasSize.value.h) {
+    top = Math.max(8, mousePos.value.y - tipH - pad);
+  }
+  return { left: `${left}px`, top: `${top}px` };
+});
 
 function tileRing(id: string): string {
   if (scanStore.selectedItemId !== id) return "";
   return "ring-[3px] ring-inset ring-foreground outline outline-2 -outline-offset-[5px] outline-background brightness-105";
 }
+
+async function fetchLayout(): Promise<void> {
+  if (!scanStore.hasRealIndex) {
+    rects.value = [];
+    return;
+  }
+  const { w, h } = canvasSize.value;
+  if (w < 20 || h < 20) return;
+
+  const mySeq = ++fetchSeq;
+  try {
+    const result = await commands.getTreemap(scanStore.currentNodeId, w, h, 2, 26);
+    if (mySeq !== fetchSeq) return;
+    rects.value = result;
+    hoveredRect.value = null;
+    drawCanvas();
+  } catch {
+    if (mySeq === fetchSeq) {
+      rects.value = [];
+      drawCanvas();
+    }
+  }
+}
+
+function truncateText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+  if (maxWidth <= 8) return "";
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  const ellipsis = "…";
+  const ellipsisW = ctx.measureText(ellipsis).width;
+  if (ellipsisW >= maxWidth) return "";
+
+  let lo = 0;
+  let hi = text.length;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (ctx.measureText(text.slice(0, mid)).width + ellipsisW <= maxWidth) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return lo > 0 ? text.slice(0, lo) + ellipsis : "";
+}
+
+function drawCanvas(): void {
+  const canvas = canvasRef.value;
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const { w, h } = canvasSize.value;
+  if (w <= 0 || h <= 0) return;
+
+  const dpr = window.devicePixelRatio || 1;
+  const targetW = Math.round(w * dpr);
+  const targetH = Math.round(h * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const palette: TreemapThemePalette = readTreemapPalette();
+  ctx.fillStyle = palette.background;
+  ctx.fillRect(0, 0, w, h);
+
+  const isDark = uiStore.resolvedTheme === "dark";
+  const selectedId = scanStore.selectedNodeId;
+  const hoveredId = hoveredRect.value && !hoveredRect.value.isOther ? hoveredRect.value.id : null;
+  const hoveredOther = hoveredRect.value?.isOther ? hoveredRect.value : null;
+
+  for (let i = 0; i < rects.value.length; i += 1) {
+    const r = rects.value[i];
+    const inset = r.isContainer ? 2 : 1.5;
+    const rx = r.x + inset;
+    const ry = r.y + inset;
+    const rw = r.w - inset * 2;
+    const rh = r.h - inset * 2;
+    if (rw <= 2 || rh <= 2) continue;
+
+    const isSelected = !r.isOther && selectedId !== null && r.id === selectedId;
+    const isHovered = r.isOther
+      ? hoveredOther === r
+      : hoveredId !== null && r.id === hoveredId;
+
+    if (r.isContainer) {
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, rw, rh, 8);
+      ctx.fillStyle = palette.card;
+      ctx.fill();
+
+      ctx.strokeStyle = isSelected ? palette.foreground : palette.borderStrong;
+      ctx.lineWidth = isSelected ? 2 : 1;
+      ctx.stroke();
+
+      // Cabecera de carpeta contenedora
+      if (rw >= 64) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(rx + 6, ry + 2, rw - 12, 18);
+        ctx.clip();
+
+        const sizeText = formatBytes(r.size);
+        ctx.font = '500 11px "JetBrains Mono", monospace';
+        const sizeW = ctx.measureText(sizeText).width;
+        const showSize = rw >= sizeW + 56;
+
+        ctx.font = '600 11px "Inter", system-ui, sans-serif';
+        ctx.fillStyle = isHovered || isSelected ? palette.foreground : palette.textSecondary;
+        ctx.textBaseline = "middle";
+        const nameMaxW = showSize ? rw - sizeW - 22 : rw - 14;
+        const label = truncateText(ctx, r.name, nameMaxW);
+        ctx.fillText(label, rx + 7, ry + 11);
+
+        if (showSize) {
+          ctx.font = '400 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = palette.mutedForeground;
+          ctx.textAlign = "right";
+          ctx.fillText(sizeText, rx + rw - 7, ry + 11);
+          ctx.textAlign = "left";
+        }
+        ctx.restore();
+      }
+      continue;
+    }
+
+    // Bloque hoja (archivo, carpeta compacta o "Otros")
+    const catIdx = resolveCategoryIndex(r);
+    const baseHex = palette.categories[catIdx] ?? palette.categories[10];
+    const shadeDelta = ((i % 3) - 1) * 0.045;
+    const fill = r.isOther ? palette.categories[10] : adjustHexBrightness(baseHex, shadeDelta);
+
+    ctx.beginPath();
+    ctx.roundRect(rx, ry, rw, rh, 6);
+    ctx.fillStyle = fill;
+    ctx.fill();
+
+    if (isHovered) {
+      ctx.fillStyle = isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(0, 0, 0, 0.07)";
+      ctx.fill();
+    }
+
+    if (isSelected) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(rx + 1.5, ry + 1.5, rw - 3, rh - 3, 5);
+      ctx.strokeStyle = palette.foreground;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(rx + 4, ry + 4, Math.max(0, rw - 8), Math.max(0, rh - 8), 3);
+      ctx.strokeStyle = palette.background;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Etiquetas internas cuando el bloque es suficientemente grande
+    if (rw >= 46 && rh >= 24) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(rx + 4, ry + 3, rw - 8, rh - 6, 3);
+      ctx.clip();
+
+      const padX = rw >= 90 ? 8 : 5;
+      const padY = rh >= 48 ? 10 : 7;
+      const fontSize = rw >= 130 && rh >= 60 ? 13 : 11.5;
+
+      ctx.font = `600 ${fontSize}px "Inter", system-ui, sans-serif`;
+      ctx.fillStyle = palette.tileForeground;
+      ctx.textBaseline = "top";
+      const title = truncateText(ctx, r.name, rw - padX * 2);
+      ctx.fillText(title, rx + padX, ry + padY);
+
+      if (rh >= 42 && rw >= 58) {
+        ctx.font = '500 11px "JetBrains Mono", monospace';
+        ctx.globalAlpha = 0.85;
+        const sizeStr = truncateText(ctx, formatBytes(r.size), rw - padX * 2);
+        ctx.fillText(sizeStr, rx + padX, ry + padY + fontSize + 4);
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+    }
+  }
+}
+
+function hitTest(x: number, y: number): TreemapRect | null {
+  // Recorrer en orden inverso para acertar primero los hijos internos sobre sus contenedores.
+  for (let i = rects.value.length - 1; i >= 0; i -= 1) {
+    const r = rects.value[i];
+    if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
+      return r;
+    }
+  }
+  return null;
+}
+
+function getLocalCoords(event: MouseEvent): { x: number; y: number } {
+  const canvas = canvasRef.value;
+  if (!canvas) return { x: 0, y: 0 };
+  const bounds = canvas.getBoundingClientRect();
+  return {
+    x: event.clientX - bounds.left,
+    y: event.clientY - bounds.top,
+  };
+}
+
+function handlePointerMove(event: MouseEvent): void {
+  const pos = getLocalCoords(event);
+  mousePos.value = pos;
+  const hit = hitTest(pos.x, pos.y);
+  if (hit !== hoveredRect.value) {
+    hoveredRect.value = hit;
+    drawCanvas();
+  }
+}
+
+function handlePointerLeave(): void {
+  if (hoveredRect.value !== null) {
+    hoveredRect.value = null;
+    drawCanvas();
+  }
+}
+
+function handleClick(event: MouseEvent): void {
+  const pos = getLocalCoords(event);
+  const hit = hitTest(pos.x, pos.y);
+  if (!hit || hit.isOther) return;
+
+  scanStore.selectRealNode({
+    id: hit.id,
+    parentId: hit.parentId,
+    name: hit.name,
+    isDir: hit.isDir,
+    hasChildren: hit.isDir && hit.files > 0,
+    size: hit.size,
+    files: hit.files,
+    modified: hit.modified,
+    category: hit.category,
+    safety: hit.safety,
+  });
+  drawCanvas();
+}
+
+function triggerZoomAnimation(): void {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) return;
+  isZooming.value = true;
+  window.setTimeout(() => {
+    isZooming.value = false;
+  }, 200);
+}
+
+function handleDoubleClick(event: MouseEvent): void {
+  const pos = getLocalCoords(event);
+  const hit = hitTest(pos.x, pos.y);
+  if (!hit || hit.isOther || !hit.isDir) return;
+  triggerZoomAnimation();
+  void scanStore.enterNode(hit.id);
+}
+
+function attachObserver(): void {
+  const el = containerRef.value;
+  if (!el) return;
+  resizeObserver?.disconnect();
+  resizeObserver = new ResizeObserver((entries) => {
+    const entry = entries[0];
+    if (!entry) return;
+    const nextW = Math.floor(entry.contentRect.width);
+    const nextH = Math.floor(entry.contentRect.height);
+    if (nextW === canvasSize.value.w && nextH === canvasSize.value.h) return;
+    canvasSize.value = { w: nextW, h: nextH };
+    if (resizeRaf !== null) cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      void fetchLayout();
+    });
+  });
+  resizeObserver.observe(el);
+}
+
+onMounted(() => {
+  attachObserver();
+});
+
+onUnmounted(() => {
+  resizeObserver?.disconnect();
+  if (resizeRaf !== null) cancelAnimationFrame(resizeRaf);
+});
+
+watch(
+  () => [
+    scanStore.hasRealIndex,
+    scanStore.currentNodeId,
+    scanStore.scanStats?.rootPath,
+    scanStore.scanStats?.durationMs,
+  ],
+  () => {
+    void fetchLayout();
+  },
+);
+
+watch(
+  () => [scanStore.selectedNodeId, uiStore.resolvedTheme],
+  () => {
+    drawCanvas();
+  },
+);
+
+watch(containerRef, () => {
+  attachObserver();
+});
 </script>
 
 <template>
-  <div class="relative w-full h-[540px] rounded-xl bg-background border border-muted-foreground/45 overflow-hidden select-none">
-    <!-- Users\Raul (38.2% x 100%) -->
+  <!-- Mapa real en Canvas 2D -->
+  <div
+    v-if="scanStore.hasRealIndex"
+    ref="containerRef"
+    class="relative w-full h-[540px] flex-1 min-h-[420px] rounded-xl bg-background border border-border-strong overflow-hidden select-none"
+  >
+    <canvas
+      ref="canvasRef"
+      class="block w-full h-full transition-transform duration-200 ease-out"
+      :class="[
+        hoveredRect && !hoveredRect.isOther ? 'cursor-pointer' : 'cursor-default',
+        isZooming ? 'scale-[1.015] opacity-90' : 'scale-100 opacity-100',
+      ]"
+      @mousemove="handlePointerMove"
+      @mouseleave="handlePointerLeave"
+      @click="handleClick"
+      @dblclick="handleDoubleClick"
+    />
+
+    <!-- Tooltip flotante -->
+    <div
+      v-if="hoveredRect"
+      class="pointer-events-none absolute z-20 w-[240px] rounded-lg border border-border-strong bg-popover/95 px-3 py-2 text-xs shadow-md backdrop-blur-xs"
+      :style="tooltipStyle"
+    >
+      <div class="font-semibold text-foreground truncate">
+        {{ hoveredRect.name }}
+      </div>
+      <div class="mt-1 flex items-center justify-between num text-text-secondary">
+        <span>{{ formatBytes(hoveredRect.size) }}</span>
+        <span class="text-muted-foreground">
+          {{ formatPercent(hoveredRect.size, totalRootBytes) }}
+        </span>
+      </div>
+      <div class="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
+        <span>
+          {{ hoveredRect.isDir ? `${formatCount(hoveredRect.files)} archivos` : hoveredRect.isOther ? "Elementos pequeños agrupados" : "Archivo" }}
+        </span>
+        <span v-if="hoveredRect.isDir && !hoveredRect.isOther" class="text-primary">
+          Doble clic: entrar
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vista previa de ejemplo antes del primer escaneo -->
+  <div
+    v-else
+    class="relative w-full h-[540px] rounded-xl bg-background border border-muted-foreground/45 overflow-hidden select-none"
+  >
+    <!-- Users\Raul -->
     <div class="absolute p-[3px] left-0 top-0 w-[38.2%] h-full">
       <div class="h-full bg-card border border-muted-foreground/45 rounded-[9px] p-1 flex flex-col gap-1">
         <div class="flex justify-between gap-2 px-1.5 py-0.5 text-[11px] text-text-secondary whitespace-nowrap">
@@ -22,7 +433,6 @@ function tileRing(id: string): string {
         </div>
 
         <div class="flex-1 min-h-0 flex flex-col gap-[3px]">
-          <!-- Row 1: Vídeos + AppData -->
           <div class="flex-[86] min-h-0 flex gap-[3px]">
             <button
               type="button"
@@ -89,7 +499,6 @@ function tileRing(id: string): string {
             </div>
           </div>
 
-          <!-- Row 2: Proyectos + Descargas -->
           <div class="flex-[63] min-h-0 flex gap-[3px]">
             <div class="flex-[34] min-w-0 rounded-sm p-[3px] flex flex-col gap-[3px] bg-surface-2 border border-muted-foreground/45">
               <div class="text-[11px] px-1.5 py-0.5 flex justify-between items-center gap-1.5 text-text-secondary whitespace-nowrap">
@@ -141,7 +550,6 @@ function tileRing(id: string): string {
             </button>
           </div>
 
-          <!-- Row 3: Imágenes + Documentos + Otros -->
           <div class="flex-[33] min-h-0 flex gap-[3px]">
             <div class="flex-[18] min-w-0 rounded-sm p-2 overflow-hidden bg-cat-image text-tile-foreground flex flex-col gap-0.5">
               <span class="text-xs font-semibold flex items-center gap-1 min-w-0">

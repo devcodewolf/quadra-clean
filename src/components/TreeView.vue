@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useVirtualizer } from "@tanstack/vue-virtual";
 import {
   ArrowDown,
@@ -50,6 +50,19 @@ const rowVirtualizer = useVirtualizer(
 
 const virtualItems = computed(() => rowVirtualizer.value.getVirtualItems());
 const totalHeight = computed(() => rowVirtualizer.value.getTotalSize());
+
+watch(
+  () => scanStore.selectedNodeId,
+  (nextId) => {
+    if (nextId === null) return;
+    const idx = flatRows.value.findIndex(
+      (r) => r.kind === "node" && r.node.id === nextId,
+    );
+    if (idx >= 0) {
+      rowVirtualizer.value.scrollToIndex(idx, { align: "auto" });
+    }
+  },
+);
 
 const MAX_MOCK_ROW_GB = 182;
 
