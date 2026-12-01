@@ -1,10 +1,11 @@
-use std::collections::HashMap;
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-use jwalk::{Parallelism, WalkDirGeneric};
+use parking_lot::Mutex;
+use rayon::prelude::*;
 use serde::Serialize;
 use specta::Type;
 
@@ -14,6 +15,8 @@ const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 
 #[cfg(windows)]
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+#[cfg(windows)]
+const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x0010;
 
 /// Progreso parcial enviado a la interfaz cada ~100 ms durante un escaneo.
 #[derive(Debug, Clone, Serialize, Type)]
@@ -68,15 +71,7 @@ impl std::fmt::Display for ScanError {
     }
 }
 
-/// Metadatos mínimos extraídos en los hilos de trabajo de jwalk.
-#[derive(Debug, Clone, Copy, Default)]
-struct EntryMeta {
-    size: u64,
-    modified: u64,
-    is_reparse: bool,
-}
-
-fn modified_secs(meta: &std::fs::Metadata) -> u64 {
+fn modified_secs(meta: &fs::Metadata) -> u64 {
     meta.modified()
         .ok()
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
@@ -84,144 +79,210 @@ fn modified_secs(meta: &std::fs::Metadata) -> u64 {
 }
 
 #[cfg(windows)]
-fn is_reparse_point(meta: &std::fs::Metadata) -> bool {
+fn classify_metadata(meta: &fs::Metadata) -> (bool, bool) {
     use std::os::windows::fs::MetadataExt;
-    (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0
+    let attrs = meta.file_attributes();
+    let is_reparse = (attrs & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
+    let is_dir = (attrs & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    (is_dir, is_reparse)
 }
 
 #[cfg(not(windows))]
-fn is_reparse_point(meta: &std::fs::Metadata) -> bool {
-    meta.file_type().is_symlink()
+fn classify_metadata(meta: &fs::Metadata) -> (bool, bool) {
+    let ft = meta.file_type();
+    (ft.is_dir(), ft.is_symlink())
+}
+
+struct FileEntry {
+    name: String,
+    size: u64,
+    modified: u64,
+}
+
+struct DirEntryItem {
+    name: String,
+    path: PathBuf,
+    modified: u64,
+}
+
+struct WalkContext<F> {
+    index: Mutex<ScanIndex>,
+    cancel: Arc<AtomicBool>,
+    files_count: AtomicU32,
+    dirs_count: AtomicU32,
+    inaccessible_count: AtomicU32,
+    bytes_count: AtomicU64,
+    started: Instant,
+    progress_gate: Mutex<(Instant, F)>,
+}
+
+impl<F: FnMut(ScanProgress) + Send> WalkContext<F> {
+    fn maybe_emit_progress(&self, current_path: &Path) {
+        let Some(mut gate) = self.progress_gate.try_lock() else {
+            return;
+        };
+        if gate.0.elapsed() < PROGRESS_INTERVAL {
+            return;
+        }
+        gate.0 = Instant::now();
+        (gate.1)(ScanProgress {
+            files: self.files_count.load(Ordering::Relaxed),
+            dirs: self.dirs_count.load(Ordering::Relaxed),
+            bytes: self.bytes_count.load(Ordering::Relaxed),
+            inaccessible_folders: self.inaccessible_count.load(Ordering::Relaxed),
+            current_path: current_path.to_string_lossy().into_owned(),
+            elapsed_ms: self.started.elapsed().as_millis() as u64,
+        });
+    }
+}
+
+fn walk_dir_parallel<F: FnMut(ScanProgress) + Send>(
+    dir_path: &Path,
+    parent_id: u32,
+    ctx: &WalkContext<F>,
+) {
+    if ctx.cancel.load(Ordering::Relaxed) {
+        return;
+    }
+
+    let read_dir = match fs::read_dir(dir_path) {
+        Ok(rd) => rd,
+        Err(_) => {
+            ctx.inaccessible_count.fetch_add(1, Ordering::Relaxed);
+            return;
+        }
+    };
+
+    let mut local_files: Vec<FileEntry> = Vec::new();
+    let mut local_dirs: Vec<DirEntryItem> = Vec::new();
+    let mut local_bytes: u64 = 0;
+
+    for entry_res in read_dir {
+        if ctx.cancel.load(Ordering::Relaxed) {
+            return;
+        }
+
+        let Ok(entry) = entry_res else {
+            ctx.inaccessible_count.fetch_add(1, Ordering::Relaxed);
+            continue;
+        };
+
+        // En Windows, DirEntry::metadata() lee WIN32_FIND_DATAW ya en caché (0 llamadas extra al disco).
+        let Ok(meta) = entry.metadata() else {
+            ctx.inaccessible_count.fetch_add(1, Ordering::Relaxed);
+            continue;
+        };
+
+        let (is_dir, is_reparse) = classify_metadata(&meta);
+        if is_reparse {
+            continue;
+        }
+
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let modified = modified_secs(&meta);
+
+        if is_dir {
+            local_dirs.push(DirEntryItem {
+                name,
+                path: entry.path(),
+                modified,
+            });
+        } else {
+            let size = meta.len();
+            local_bytes = local_bytes.saturating_add(size);
+            local_files.push(FileEntry {
+                name,
+                size,
+                modified,
+            });
+        }
+    }
+
+    if ctx.cancel.load(Ordering::Relaxed) {
+        return;
+    }
+
+    let files_added = local_files.len() as u32;
+    let dirs_added = local_dirs.len() as u32;
+
+    // Insertar todos los hijos de esta carpeta en un solo bloqueo breve.
+    // Los padres siempre se insertan antes de bajar a sus subcarpetas (parent_id < child_id).
+    let mut next_dirs: Vec<(PathBuf, u32)> = Vec::with_capacity(local_dirs.len());
+    {
+        let mut idx = ctx.index.lock();
+        for f in local_files {
+            idx.add_node(parent_id, &f.name, NodeKind::File, f.size, f.modified);
+        }
+        for d in local_dirs {
+            let child_id = idx.add_node(parent_id, &d.name, NodeKind::Dir, 0, d.modified);
+            next_dirs.push((d.path, child_id));
+        }
+    }
+
+    if files_added > 0 {
+        ctx.files_count.fetch_add(files_added, Ordering::Relaxed);
+    }
+    if dirs_added > 0 {
+        ctx.dirs_count.fetch_add(dirs_added, Ordering::Relaxed);
+    }
+    if local_bytes > 0 {
+        ctx.bytes_count.fetch_add(local_bytes, Ordering::Relaxed);
+    }
+
+    ctx.maybe_emit_progress(dir_path);
+
+    if next_dirs.is_empty() {
+        return;
+    }
+
+    if next_dirs.len() == 1 {
+        let (sub_path, sub_id) = &next_dirs[0];
+        walk_dir_parallel(sub_path, *sub_id, ctx);
+        return;
+    }
+
+    next_dirs.into_par_iter().for_each(|(sub_path, sub_id)| {
+        walk_dir_parallel(&sub_path, sub_id, ctx);
+    });
 }
 
 /// Recorre `root` en paralelo (solo lectura) y construye un `ScanIndex` compacto.
 ///
-/// - No sigue enlaces simbólicos ni *reparse points*/*junctions* de Windows.
+/// - Usa `std::fs::read_dir` + `rayon` aprovechando los metadatos en caché de Windows.
+/// - No sigue enlaces simbólicos ni *reparse points*/*junctions*.
 /// - Cuenta carpetas sin permiso de lectura en lugar de fallar.
-/// - Comprueba `cancel` tanto en los hilos de `jwalk` como en el bucle principal.
 pub fn scan_directory<F>(
     root: &Path,
     cancel: Arc<AtomicBool>,
-    mut on_progress: F,
+    on_progress: F,
 ) -> Result<(ScanIndex, ScanStats), ScanError>
 where
-    F: FnMut(ScanProgress),
+    F: FnMut(ScanProgress) + Send,
 {
     if !root.exists() {
         return Err(ScanError::NotFound(root.to_string_lossy().into_owned()));
     }
 
     let started = Instant::now();
-    let mut last_emit = Instant::now();
-    let mut index = ScanIndex::new(root.to_path_buf());
-    let mut dir_ids: HashMap<PathBuf, u32> = HashMap::new();
-    dir_ids.insert(root.to_path_buf(), 0);
+    let ctx = WalkContext {
+        index: Mutex::new(ScanIndex::new(root.to_path_buf())),
+        cancel: Arc::clone(&cancel),
+        files_count: AtomicU32::new(0),
+        dirs_count: AtomicU32::new(1),
+        inaccessible_count: AtomicU32::new(0),
+        bytes_count: AtomicU64::new(0),
+        started,
+        progress_gate: Mutex::new((started, on_progress)),
+    };
 
-    let cancel_worker = Arc::clone(&cancel);
-    let walker = WalkDirGeneric::<((), Option<EntryMeta>)>::new(root)
-        .follow_links(false)
-        .skip_hidden(false)
-        .parallelism(Parallelism::RayonDefaultPool {
-            busy_timeout: Duration::from_secs(1),
-        })
-        .process_read_dir(move |_depth, _path, _state, children| {
-            if cancel_worker.load(Ordering::Relaxed) {
-                children.clear();
-                return;
-            }
-
-            for entry_res in children.iter_mut() {
-                let Ok(entry) = entry_res else {
-                    continue;
-                };
-
-                // Extraer metadatos en paralelo dentro del pool de Rayon.
-                let meta = entry.metadata().ok();
-                let is_symlink = entry.file_type().is_symlink();
-                let is_reparse = is_symlink || meta.as_ref().is_some_and(is_reparse_point);
-
-                if is_reparse {
-                    // Nunca entrar en junctions ni enlaces simbólicos para evitar bucles o doble conteo.
-                    entry.read_children = None;
-                }
-
-                let (size, modified) = match meta {
-                    Some(m) => {
-                        let s = if m.is_file() && !is_reparse { m.len() } else { 0 };
-                        (s, modified_secs(&m))
-                    }
-                    None => (0, 0),
-                };
-
-                entry.client_state = Some(EntryMeta {
-                    size,
-                    modified,
-                    is_reparse,
-                });
-            }
-        });
-
-    let mut scanned_bytes: u64 = 0;
-
-    for entry_res in walker {
-        if cancel.load(Ordering::Relaxed) {
-            return Err(ScanError::Cancelled);
-        }
-
-        let entry = match entry_res {
-            Ok(e) => e,
-            Err(_) => {
-                index.inaccessible_folders = index.inaccessible_folders.saturating_add(1);
-                continue;
-            }
-        };
-
-        // La raíz ya está en el nodo 0.
-        if entry.depth == 0 {
-            continue;
-        }
-
-        let meta = entry.client_state.unwrap_or_default();
-        if meta.is_reparse {
-            continue;
-        }
-
-        let parent_path = entry.parent_path();
-        let Some(&parent_id) = dir_ids.get(parent_path) else {
-            continue;
-        };
-
-        let name = entry.file_name().to_string_lossy();
-        let is_dir = entry.file_type().is_dir();
-        let kind = if is_dir { NodeKind::Dir } else { NodeKind::File };
-
-        let node_id = index.add_node(parent_id, &name, kind, meta.size, meta.modified);
-
-        if is_dir {
-            dir_ids.insert(entry.path(), node_id);
-        } else {
-            scanned_bytes = scanned_bytes.saturating_add(meta.size);
-        }
-
-        if last_emit.elapsed() >= PROGRESS_INTERVAL {
-            last_emit = Instant::now();
-            on_progress(ScanProgress {
-                files: index.total_files,
-                dirs: index.total_dirs,
-                bytes: scanned_bytes,
-                inaccessible_folders: index.inaccessible_folders,
-                current_path: entry.path().to_string_lossy().into_owned(),
-                elapsed_ms: started.elapsed().as_millis() as u64,
-            });
-        }
-    }
+    walk_dir_parallel(root, 0, &ctx);
 
     if cancel.load(Ordering::Relaxed) {
         return Err(ScanError::Cancelled);
     }
 
-    // Liberar el mapa temporal de rutas antes de finalizar el índice.
-    drop(dir_ids);
+    let mut index = ctx.index.into_inner();
+    index.inaccessible_folders = ctx.inaccessible_count.load(Ordering::Relaxed);
     index.finalize();
 
     let stats = ScanStats {
@@ -239,7 +300,6 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fs;
     use tempfile::tempdir;
 
     #[test]
