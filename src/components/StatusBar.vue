@@ -10,8 +10,17 @@ const scanStore = useScanStore();
 const basketStore = useBasketStore();
 
 const basketCountLabel = computed(() => {
-  const count = basketStore.checkedCount;
+  const count = scanStore.hasRealIndex
+    ? basketStore.realCheckedCount
+    : basketStore.checkedCount;
   return count === 1 ? "1 elemento" : `${count} elementos`;
+});
+
+const basketTotalLabel = computed(() => {
+  if (scanStore.hasRealIndex) {
+    return formatBytes(basketStore.realTotalCheckedBytes);
+  }
+  return formatGb(basketStore.totalCheckedGb);
 });
 
 const displayFiles = computed(() => {
@@ -91,7 +100,7 @@ const ramLabel = computed(() => {
         <Trash2 class="size-4" :stroke-width="1.5" />
         Cesta: {{ basketCountLabel }} ·
         <span class="num font-medium text-foreground">
-          {{ formatGb(basketStore.totalCheckedGb) }}
+          {{ basketTotalLabel }}
         </span>
       </span>
 

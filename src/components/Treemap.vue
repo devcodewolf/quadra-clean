@@ -10,8 +10,14 @@ import {
   adjustHexBrightness,
   readTreemapPalette,
   resolveCategoryIndex,
+  safetyDotColor,
   type TreemapThemePalette,
 } from "@/lib/treemapColors";
+import { SAFETY_META, safetyLevelFromIndex } from "@/lib/colors";
+
+const emit = defineEmits<{
+  contextmenuNode: [payload: { nodeId: number; x: number; y: number }];
+}>();
 
 const scanStore = useScanStore();
 const uiStore = useUiStore();
@@ -101,6 +107,26 @@ function truncateText(ctx: CanvasRenderingContext2D, text: string, maxWidth: num
   return lo > 0 ? text.slice(0, lo) + ellipsis : "";
 }
 
+function drawSafetyDot(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  safety: number,
+  palette: TreemapThemePalette,
+): void {
+  // Anillo exterior de 2 px del color de fondo para contraste sobre cualquier bloque
+  ctx.beginPath();
+  ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = palette.background;
+  ctx.fill();
+
+  // Punto de seguridad de 8 px (radio 3.8 px)
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3.8, 0, Math.PI * 2);
+  ctx.fillStyle = safetyDotColor(safety, palette);
+  ctx.fill();
+}
+
 function drawCanvas(): void {
   const canvas = canvasRef.value;
   if (!canvas) return;
@@ -153,24 +179,26 @@ function drawCanvas(): void {
       ctx.lineWidth = isSelected ? 2 : 1;
       ctx.stroke();
 
-      // Cabecera de carpeta contenedora
+      // Cabecera de carpeta contenedora con punto de seguridad
       if (rw >= 64) {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(rx + 6, ry + 2, rw - 12, 18);
+        ctx.rect(rx + 4, ry + 2, rw - 8, 18);
         ctx.clip();
+
+        drawSafetyDot(ctx, rx + 11, ry + 11, r.safety, palette);
 
         const sizeText = formatBytes(r.size);
         ctx.font = '500 11px "JetBrains Mono", monospace';
         const sizeW = ctx.measureText(sizeText).width;
-        const showSize = rw >= sizeW + 56;
+        const showSize = rw >= sizeW + 72;
 
         ctx.font = '600 11px "Inter", system-ui, sans-serif';
         ctx.fillStyle = isHovered || isSelected ? palette.foreground : palette.textSecondary;
         ctx.textBaseline = "middle";
-        const nameMaxW = showSize ? rw - sizeW - 22 : rw - 14;
+        const nameMaxW = showSize ? rw - sizeW - 34 : rw - 26;
         const label = truncateText(ctx, r.name, nameMaxW);
-        ctx.fillText(label, rx + 7, ry + 11);
+        ctx.fillText(label, rx + 21, ry + 11);
 
         if (showSize) {
           ctx.font = '400 11px "JetBrains Mono", monospace';
@@ -216,22 +244,29 @@ function drawCanvas(): void {
       ctx.restore();
     }
 
-    // Etiquetas internas cuando el bloque es suficientemente grande
+    // Etiquetas internas + punto de seguridad cuando el bloque es suficientemente grande
     if (rw >= 46 && rh >= 24) {
       ctx.save();
       ctx.beginPath();
-      ctx.roundRect(rx + 4, ry + 3, rw - 8, rh - 6, 3);
+      ctx.roundRect(rx + 3, ry + 3, rw - 6, rh - 6, 3);
       ctx.clip();
 
       const padX = rw >= 90 ? 8 : 5;
       const padY = rh >= 48 ? 10 : 7;
       const fontSize = rw >= 130 && rh >= 60 ? 13 : 11.5;
 
+      const showDot = !r.isOther && rw >= 60;
+      const textOffsetX = showDot ? 15 : 0;
+
+      if (showDot) {
+        drawSafetyDot(ctx, rx + padX + 5, ry + padY + fontSize * 0.52, r.safety, palette);
+      }
+
       ctx.font = `600 ${fontSize}px "Inter", system-ui, sans-serif`;
       ctx.fillStyle = palette.tileForeground;
       ctx.textBaseline = "top";
-      const title = truncateText(ctx, r.name, rw - padX * 2);
-      ctx.fillText(title, rx + padX, ry + padY);
+      const title = truncateText(ctx, r.name, rw - padX * 2 - textOffsetX);
+      ctx.fillText(title, rx + padX + textOffsetX, ry + padY);
 
       if (rh >= 42 && rw >= 58) {
         ctx.font = '500 11px "JetBrains Mono", monospace';
@@ -321,6 +356,31 @@ function handleDoubleClick(event: MouseEvent): void {
   void scanStore.enterNode(hit.id);
 }
 
+function handleContextMenu(event: MouseEvent): void {
+  const pos = getLocalCoords(event);
+  const hit = hitTest(pos.x, pos.y);
+  if (!hit || hit.isOther) return;
+
+  scanStore.selectRealNode({
+    id: hit.id,
+    parentId: hit.parentId,
+    name: hit.name,
+    isDir: hit.isDir,
+    hasChildren: hit.isDir && hit.files > 0,
+    size: hit.size,
+    files: hit.files,
+    modified: hit.modified,
+    category: hit.category,
+    safety: hit.safety,
+  });
+  drawCanvas();
+  emit("contextmenuNode", {
+    nodeId: hit.id,
+    x: event.clientX,
+    y: event.clientY,
+  });
+}
+
 function attachObserver(): void {
   const el = containerRef.value;
   if (!el) return;
@@ -391,6 +451,7 @@ watch(containerRef, () => {
       @mouseleave="handlePointerLeave"
       @click="handleClick"
       @dblclick="handleDoubleClick"
+      @contextmenu.prevent="handleContextMenu"
     />
 
     <!-- Tooltip flotante -->
@@ -399,8 +460,15 @@ watch(containerRef, () => {
       class="pointer-events-none absolute z-20 w-[240px] rounded-lg border border-border-strong bg-popover/95 px-3 py-2 text-xs shadow-md backdrop-blur-xs"
       :style="tooltipStyle"
     >
-      <div class="font-semibold text-foreground truncate">
-        {{ hoveredRect.name }}
+      <div class="flex items-center gap-1.5 min-w-0">
+        <SafetyBadge
+          v-if="!hoveredRect.isOther"
+          variant="dot"
+          :level="safetyLevelFromIndex(hoveredRect.safety)"
+        />
+        <span class="font-semibold text-foreground truncate">
+          {{ hoveredRect.name }}
+        </span>
       </div>
       <div class="mt-1 flex items-center justify-between num text-text-secondary">
         <span>{{ formatBytes(hoveredRect.size) }}</span>
@@ -409,11 +477,18 @@ watch(containerRef, () => {
         </span>
       </div>
       <div class="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
-        <span>
-          {{ hoveredRect.isDir ? `${formatCount(hoveredRect.files)} archivos` : hoveredRect.isOther ? "Elementos pequeños agrupados" : "Archivo" }}
+        <span :class="!hoveredRect.isOther ? SAFETY_META[safetyLevelFromIndex(hoveredRect.safety)].textClass : ''">
+          {{
+            hoveredRect.isOther
+              ? "Elementos pequeños agrupados"
+              : SAFETY_META[safetyLevelFromIndex(hoveredRect.safety)].ariaLabel
+          }}
         </span>
         <span v-if="hoveredRect.isDir && !hoveredRect.isOther" class="text-primary">
-          Doble clic: entrar
+          Doble clic
+        </span>
+        <span v-else-if="!hoveredRect.isOther" class="num">
+          {{ formatCount(hoveredRect.files) }} arch.
         </span>
       </div>
     </div>

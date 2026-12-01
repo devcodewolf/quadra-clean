@@ -13,7 +13,11 @@ import {
 import SafetyBadge from "@/components/SafetyBadge.vue";
 import { useScanStore } from "@/stores/scan";
 import { useVirtualTree, type FlatTreeRow } from "@/composables/useVirtualTree";
-import { CATEGORY_META } from "@/lib/colors";
+import {
+  CATEGORY_META,
+  categoryKeyFromIndex,
+  safetyLevelFromIndex,
+} from "@/lib/colors";
 import {
   formatBytes,
   formatCount,
@@ -30,6 +34,10 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   compact: false,
 });
+
+const emit = defineEmits<{
+  contextmenuNode: [payload: { nodeId: number; x: number; y: number }];
+}>();
 
 const scanStore = useScanStore();
 const { flatRows, rootLoading, currentFolderSize, toggleExpand, collapseNode, loadMore } =
@@ -87,6 +95,15 @@ function handleRowClick(node: ChildNode): void {
 function handleRowDblClick(node: ChildNode): void {
   if (!node.isDir) return;
   void scanStore.enterNode(node.id);
+}
+
+function handleRowContextMenu(event: MouseEvent, node: ChildNode): void {
+  scanStore.selectRealNode(node);
+  emit("contextmenuNode", {
+    nodeId: node.id,
+    x: event.clientX,
+    y: event.clientY,
+  });
 }
 
 function findSelectedRowIndex(): number {
@@ -273,6 +290,7 @@ function handleKeydown(event: KeyboardEvent): void {
           ]"
           @click="handleRowClick((flatRows[vItem.index] as Extract<FlatTreeRow, { kind: 'node' }>).node)"
           @dblclick="handleRowDblClick((flatRows[vItem.index] as Extract<FlatTreeRow, { kind: 'node' }>).node)"
+          @contextmenu.prevent="handleRowContextMenu($event, (flatRows[vItem.index] as Extract<FlatTreeRow, { kind: 'node' }>).node)"
         >
           <span
             class="flex items-center gap-1.5 min-w-0"
@@ -320,13 +338,18 @@ function handleKeydown(event: KeyboardEvent): void {
             >
               {{ (flatRows[vItem.index] as Extract<FlatTreeRow, { kind: 'node' }>).node.name }}
             </span>
+
+            <SafetyBadge
+              variant="dot"
+              :level="safetyLevelFromIndex((flatRows[vItem.index] as Extract<FlatTreeRow, { kind: 'node' }>).node.safety)"
+            />
           </span>
 
           <template v-if="!props.compact">
             <span class="h-1.5 rounded-full bg-surface-2 overflow-hidden">
               <span
                 class="block h-full rounded-full"
-                :class="(flatRows[vItem.index] as Extract<FlatTreeRow, { kind: 'node' }>).node.isDir ? 'bg-primary' : 'bg-cat-other'"
+                :class="CATEGORY_META[categoryKeyFromIndex((flatRows[vItem.index] as Extract<FlatTreeRow, { kind: 'node' }>).node.category)].bgClass"
                 :style="{
                   width: realBarWidth(
                     (flatRows[vItem.index] as Extract<FlatTreeRow, { kind: 'node' }>).node.size,

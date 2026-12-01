@@ -4,14 +4,17 @@ import { Channel } from "@tauri-apps/api/core";
 import {
   commands,
   type BreadcrumbItem,
+  type CategoryShare,
   type ChildNode,
   type DriveInfo,
+  type NodeDetails,
   type ScanEvent,
   type ScanProgress,
   type ScanStats,
   type SortBy,
   type SortDir,
 } from "@/lib/bindings";
+import { useBasketStore } from "@/stores/basket";
 import { bytesToGb } from "@/lib/format";
 import {
   MOCK_CATEGORY_SHARES,
@@ -64,11 +67,16 @@ export const useScanStore = defineStore("scan", () => {
   const currentNodeId = ref<number>(0);
   const selectedNodeId = ref<number | null>(null);
   const selectedNode = ref<ChildNode | null>(null);
+  const selectedDetails = ref<NodeDetails | null>(null);
+  const detailsLoading = ref<boolean>(false);
+  const categoryBreakdown = ref<CategoryShare[]>([]);
   const breadcrumbs = ref<BreadcrumbItem[]>([]);
   const navHistory = ref<number[]>([0]);
   const navIndex = ref<number>(0);
   const sortBy = ref<SortBy>("size");
   const sortDir = ref<SortDir>("desc");
+
+  let detailsSeq = 0;
 
   const hasRealIndex = computed(
     () => scanStatus.value === "finished" && scanStats.value !== null,
@@ -118,6 +126,37 @@ export const useScanStore = defineStore("scan", () => {
     }
   }
 
+  async function loadDetails(nodeId: number): Promise<NodeDetails | null> {
+    if (!isTauriEnv() || !hasRealIndex.value) return null;
+    const seq = ++detailsSeq;
+    detailsLoading.value = true;
+    try {
+      const details = await commands.getDetails(nodeId);
+      if (seq === detailsSeq) {
+        selectedDetails.value = details;
+      }
+      return details;
+    } catch {
+      return null;
+    } finally {
+      if (seq === detailsSeq) {
+        detailsLoading.value = false;
+      }
+    }
+  }
+
+  async function loadCategoryBreakdown(nodeId: number): Promise<void> {
+    if (!isTauriEnv() || !hasRealIndex.value) {
+      categoryBreakdown.value = [];
+      return;
+    }
+    try {
+      categoryBreakdown.value = await commands.getCategoryBreakdown(nodeId);
+    } catch {
+      categoryBreakdown.value = [];
+    }
+  }
+
   async function enterNode(nodeId: number): Promise<void> {
     if (!hasRealIndex.value) return;
     if (nodeId === currentNodeId.value) return;
@@ -131,7 +170,11 @@ export const useScanStore = defineStore("scan", () => {
     navHistory.value = trimmed;
     navIndex.value = trimmed.length - 1;
 
-    await refreshBreadcrumbs(nodeId);
+    await Promise.all([
+      refreshBreadcrumbs(nodeId),
+      loadDetails(nodeId),
+      loadCategoryBreakdown(nodeId),
+    ]);
   }
 
   async function goUp(): Promise<void> {
@@ -148,7 +191,11 @@ export const useScanStore = defineStore("scan", () => {
     currentNodeId.value = prevId;
     selectedNodeId.value = null;
     selectedNode.value = null;
-    await refreshBreadcrumbs(prevId);
+    await Promise.all([
+      refreshBreadcrumbs(prevId),
+      loadDetails(prevId),
+      loadCategoryBreakdown(prevId),
+    ]);
     return true;
   }
 
@@ -159,13 +206,23 @@ export const useScanStore = defineStore("scan", () => {
     currentNodeId.value = nextId;
     selectedNodeId.value = null;
     selectedNode.value = null;
-    await refreshBreadcrumbs(nextId);
+    await Promise.all([
+      refreshBreadcrumbs(nextId),
+      loadDetails(nextId),
+      loadCategoryBreakdown(nextId),
+    ]);
     return true;
   }
 
   function selectRealNode(node: ChildNode): void {
     selectedNodeId.value = node.id;
     selectedNode.value = node;
+    void loadDetails(node.id);
+  }
+
+  function selectRealNodeById(nodeId: number): void {
+    selectedNodeId.value = nodeId;
+    void loadDetails(nodeId);
   }
 
   function toggleSort(column: SortBy): void {
@@ -232,9 +289,12 @@ export const useScanStore = defineStore("scan", () => {
     currentNodeId.value = 0;
     selectedNodeId.value = null;
     selectedNode.value = null;
+    selectedDetails.value = null;
+    categoryBreakdown.value = [];
     breadcrumbs.value = [];
     navHistory.value = [0];
     navIndex.value = 0;
+    useBasketStore().clearRealEntries();
 
     if (!isTauriEnv()) {
       scanStatus.value = "finished";
@@ -251,6 +311,8 @@ export const useScanStore = defineStore("scan", () => {
         scanStats.value = msg.data;
         scanStatus.value = "finished";
         void refreshBreadcrumbs(0);
+        void loadDetails(0);
+        void loadCategoryBreakdown(0);
         return;
       }
       if (msg.event === "cancelled") {
@@ -325,6 +387,9 @@ export const useScanStore = defineStore("scan", () => {
     currentNodeId,
     selectedNodeId,
     selectedNode,
+    selectedDetails,
+    detailsLoading,
+    categoryBreakdown,
     breadcrumbs,
     canGoUp,
     canGoBack,
@@ -337,6 +402,7 @@ export const useScanStore = defineStore("scan", () => {
     categoryShares: MOCK_CATEGORY_SHARES,
     stats: MOCK_SCAN_STATS,
     loadDrives,
+    loadDetails,
     startScan,
     cancelScan,
     enterNode,
@@ -344,6 +410,7 @@ export const useScanStore = defineStore("scan", () => {
     goBack,
     goForward,
     selectRealNode,
+    selectRealNodeById,
     toggleSort,
     selectItem,
     selectDrive,

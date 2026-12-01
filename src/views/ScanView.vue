@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import {
   ArrowLeft,
@@ -20,15 +20,53 @@ import Treemap from "@/components/Treemap.vue";
 import TreeView from "@/components/TreeView.vue";
 import SafetyBadge from "@/components/SafetyBadge.vue";
 import ScanProgressPanel from "@/components/ScanProgressPanel.vue";
+import NodeContextMenu, { type ContextMenuState } from "@/components/NodeContextMenu.vue";
 import StatusBar from "@/components/StatusBar.vue";
 import { useScanStore } from "@/stores/scan";
 import { useUiStore, type ViewMode } from "@/stores/ui";
-import { CATEGORY_META } from "@/lib/colors";
+import { CATEGORY_META, categoryKeyFromIndex } from "@/lib/colors";
 import { formatBytes } from "@/lib/format";
 
 const router = useRouter();
 const scanStore = useScanStore();
 const uiStore = useUiStore();
+
+const contextMenu = ref<ContextMenuState>({
+  open: false,
+  x: 0,
+  y: 0,
+  details: null,
+});
+
+async function openContextMenu(payload: { nodeId: number; x: number; y: number }): Promise<void> {
+  const details = await scanStore.loadDetails(payload.nodeId);
+  if (!details) return;
+  contextMenu.value = {
+    open: true,
+    x: payload.x,
+    y: payload.y,
+    details,
+  };
+}
+
+function closeContextMenu(): void {
+  contextMenu.value = { ...contextMenu.value, open: false };
+}
+
+const realCategoryShares = computed(() => {
+  const total = scanStore.categoryBreakdown.reduce((acc, s) => acc + s.bytes, 0);
+  if (total <= 0) return [];
+  return scanStore.categoryBreakdown.map((share) => {
+    const key = categoryKeyFromIndex(share.category);
+    return {
+      key,
+      label: CATEGORY_META[key].label,
+      bgClass: CATEGORY_META[key].bgClass,
+      bytes: share.bytes,
+      percent: (share.bytes / total) * 100,
+    };
+  });
+});
 
 const currentHeading = computed(() => {
   if (scanStore.breadcrumbs.length === 0) return scanStore.targetPath;
@@ -343,7 +381,37 @@ function drivePercent(used: number, total: number): number {
           </div>
 
           <!-- Category distribution bar -->
-          <div class="flex flex-col gap-2">
+          <div v-if="scanStore.hasRealIndex && realCategoryShares.length > 0" class="flex flex-col gap-2">
+            <div
+              role="img"
+              aria-label="Uso de la carpeta por tipo"
+              class="flex gap-0.5 h-2.5 rounded-md overflow-hidden bg-surface-2"
+            >
+              <div
+                v-for="share in realCategoryShares"
+                :key="share.key"
+                :class="share.bgClass"
+                :style="{ width: `${share.percent}%` }"
+              />
+            </div>
+
+            <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-text-secondary">
+              <span
+                v-for="share in realCategoryShares.slice(0, 8)"
+                :key="share.key"
+                class="inline-flex items-center gap-1.5"
+              >
+                <span
+                  class="size-2 rounded-[2px] shrink-0"
+                  :class="share.bgClass"
+                />
+                {{ share.label }}
+                <span class="num text-muted-foreground">{{ formatBytes(share.bytes) }}</span>
+              </span>
+            </div>
+          </div>
+
+          <div v-else-if="!scanStore.hasRealIndex" class="flex flex-col gap-2">
             <div
               role="img"
               aria-label="Uso del disco por tipo"
@@ -378,20 +446,23 @@ function drivePercent(used: number, total: number): number {
             v-if="uiStore.activeView === 'map'"
             class="flex-1 min-h-0 flex flex-col"
           >
-            <Treemap />
+            <Treemap @contextmenu-node="openContextMenu" />
           </div>
 
-          <TreeView v-else-if="uiStore.activeView === 'tree'" />
+          <TreeView
+            v-else-if="uiStore.activeView === 'tree'"
+            @contextmenu-node="openContextMenu"
+          />
 
           <div
             v-else
             class="flex-1 min-h-0 flex flex-col xl:flex-row gap-3 items-stretch"
           >
             <div class="w-full xl:w-[250px] 2xl:w-[300px] shrink-0 h-[260px] xl:h-full min-h-0 flex flex-col">
-              <TreeView compact />
+              <TreeView compact @contextmenu-node="openContextMenu" />
             </div>
             <div class="flex-1 min-w-0 min-h-[320px] xl:h-full flex flex-col">
-              <Treemap />
+              <Treemap @contextmenu-node="openContextMenu" />
             </div>
           </div>
         </template>
@@ -402,5 +473,7 @@ function drivePercent(used: number, total: number): number {
     </div>
 
     <StatusBar />
+
+    <NodeContextMenu :state="contextMenu" @close="closeContextMenu" />
   </div>
 </template>

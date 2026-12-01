@@ -1,5 +1,6 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
+import type { NodeDetails } from "@/lib/bindings";
 import { MOCK_ITEMS, type MockScanItem } from "@/mocks/scanData";
 
 export type DeleteMode = "trash" | "permanent";
@@ -9,12 +10,29 @@ export interface BasketEntry {
   checked: boolean;
 }
 
+export interface RealBasketItem {
+  nodeId: number;
+  name: string;
+  path: string;
+  size: number;
+  files: number;
+  isDir: boolean;
+  category: number;
+  safety: number;
+  safetyReason: string;
+  checked: boolean;
+}
+
 export const useBasketStore = defineStore("basket", () => {
+  // Entradas de ejemplo (usadas solo antes del primer escaneo real)
   const entries = ref<Array<{ id: string; checked: boolean }>>([
     { id: "nm", checked: true },
     { id: "tmp", checked: true },
     { id: "old", checked: false },
   ]);
+
+  // Entradas reales del escaneo activo
+  const realEntries = ref<RealBasketItem[]>([]);
   const deleteMode = ref<DeleteMode>("trash");
 
   const items = computed<BasketEntry[]>(() =>
@@ -28,11 +46,15 @@ export const useBasketStore = defineStore("basket", () => {
   );
 
   const checkedItems = computed(() => items.value.filter((entry) => entry.checked));
-
   const checkedCount = computed(() => checkedItems.value.length);
-
   const totalCheckedGb = computed(() =>
     checkedItems.value.reduce((acc, entry) => acc + entry.item.sizeGb, 0),
+  );
+
+  const realCheckedItems = computed(() => realEntries.value.filter((e) => e.checked));
+  const realCheckedCount = computed(() => realCheckedItems.value.length);
+  const realTotalCheckedBytes = computed(() =>
+    realCheckedItems.value.reduce((acc, entry) => acc + entry.size, 0),
   );
 
   function isInBasket(id: string): boolean {
@@ -57,6 +79,48 @@ export const useBasketStore = defineStore("basket", () => {
     existing.checked = checked;
   }
 
+  function isRealNodeInBasket(nodeId: number): boolean {
+    return realEntries.value.some((entry) => entry.nodeId === nodeId && entry.checked);
+  }
+
+  function toggleRealNode(details: NodeDetails): void {
+    // Nunca permitir añadir elementos protegidos del sistema ("No")
+    if (details.safety === 2) return;
+
+    const existing = realEntries.value.find((e) => e.nodeId === details.id);
+    if (existing) {
+      if (existing.checked) {
+        realEntries.value = realEntries.value.filter((e) => e.nodeId !== details.id);
+      } else {
+        existing.checked = true;
+      }
+      return;
+    }
+
+    realEntries.value.push({
+      nodeId: details.id,
+      name: details.name,
+      path: details.path,
+      size: details.size,
+      files: details.files,
+      isDir: details.isDir,
+      category: details.category,
+      safety: details.safety,
+      safetyReason: details.safetyReason,
+      checked: true,
+    });
+  }
+
+  function setRealChecked(nodeId: number, checked: boolean): void {
+    const existing = realEntries.value.find((e) => e.nodeId === nodeId);
+    if (!existing) return;
+    existing.checked = checked;
+  }
+
+  function clearRealEntries(): void {
+    realEntries.value = [];
+  }
+
   function setDeleteMode(mode: DeleteMode): void {
     deleteMode.value = mode;
   }
@@ -66,10 +130,18 @@ export const useBasketStore = defineStore("basket", () => {
     checkedItems,
     checkedCount,
     totalCheckedGb,
+    realEntries,
+    realCheckedItems,
+    realCheckedCount,
+    realTotalCheckedBytes,
     deleteMode,
     isInBasket,
     toggleItem,
     setChecked,
+    isRealNodeInBasket,
+    toggleRealNode,
+    setRealChecked,
+    clearRealEntries,
     setDeleteMode,
   };
 });

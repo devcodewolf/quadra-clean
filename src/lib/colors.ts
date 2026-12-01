@@ -13,6 +13,30 @@ export type CategoryKey =
 
 export type SafetyLevel = "safe" | "care" | "danger";
 
+export const CATEGORY_ORDER: readonly CategoryKey[] = [
+  "apps",
+  "games",
+  "system",
+  "video",
+  "cache",
+  "dev",
+  "archive",
+  "image",
+  "audio",
+  "docs",
+  "other",
+];
+
+export function categoryKeyFromIndex(idx: number): CategoryKey {
+  return CATEGORY_ORDER[idx] ?? "other";
+}
+
+export function safetyLevelFromIndex(idx: number): SafetyLevel {
+  if (idx === 0) return "safe";
+  if (idx === 2) return "danger";
+  return "care";
+}
+
 export interface CategoryMeta {
   label: string;
   bgClass: string;
@@ -25,7 +49,7 @@ export const CATEGORY_META: Record<CategoryKey, CategoryMeta> = {
   video: { label: "Vídeo", bgClass: "bg-cat-video" },
   cache: { label: "Caché y datos de apps", bgClass: "bg-cat-cache" },
   dev: { label: "Desarrollo", bgClass: "bg-cat-dev" },
-  archive: { label: "Descargas y comprimidos", bgClass: "bg-cat-archive" },
+  archive: { label: "Comprimidos y descargas", bgClass: "bg-cat-archive" },
   image: { label: "Imágenes", bgClass: "bg-cat-image" },
   audio: { label: "Audio", bgClass: "bg-cat-audio" },
   docs: { label: "Documentos", bgClass: "bg-cat-docs" },
