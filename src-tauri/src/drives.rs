@@ -1,8 +1,9 @@
 use serde::Serialize;
+use specta::Type;
 use sysinfo::{DiskKind, Disks};
 
 /// Información básica de una unidad montada en el sistema.
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, Type, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DriveInfo {
     pub letter: String,
@@ -10,8 +11,11 @@ pub struct DriveInfo {
     pub label: String,
     pub kind: String,
     pub file_system: String,
+    #[specta(type = specta_typescript::Number)]
     pub total_bytes: u64,
+    #[specta(type = specta_typescript::Number)]
     pub available_bytes: u64,
+    #[specta(type = specta_typescript::Number)]
     pub used_bytes: u64,
     pub is_system: bool,
 }
