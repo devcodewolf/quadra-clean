@@ -35,7 +35,7 @@ Carpetas clave: `src/components`, `src/stores`, `src-tauri/src/{scan,index,rules
 | 4 Árbol | completada | fase-4 | `get_children` paginado, `TreeView` virtualizado (`@tanstack/vue-virtual`), breadcrumb, teclado y ratón |
 | 5 Mapa | completada | fase-5 | `layout.rs` squarified, `get_treemap`, `Treemap.vue` en Canvas 2D nítido y vista Ambos sincronizada |
 | 6 Detalles y seguridad | completada | fase-6 | `rules/` + Steam, `get_details`, `reveal_in_explorer`, puntos de seguridad, menú contextual y breadcrumb colapsable |
-| 7 Búsqueda | en validación | | Comando `search` asíncrono sobre el índice, `Ctrl+K`, filtros rápidos y resultados navegables |
+| 7 Búsqueda | completada | fase-7 | Comando `search` asíncrono sobre el índice, `Ctrl+K`, filtros rápidos y resultados navegables |
 | 8 Cesta y borrado | pendiente | | |
 | 9 Sugerencias | pendiente | | |
 | 10 Pulido | pendiente | | |
