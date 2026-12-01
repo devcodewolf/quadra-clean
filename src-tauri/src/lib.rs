@@ -3,11 +3,29 @@ mod drives;
 pub mod index;
 pub mod scan;
 
+use std::sync::atomic::AtomicBool;
+use std::sync::Arc;
+
+use parking_lot::{Mutex, RwLock};
 use specta_typescript::Typescript;
 use tauri_specta::{collect_commands, Builder};
 
+use crate::index::ScanIndex;
+
+/// Estado global de la aplicación gestionado por Tauri.
+/// Guarda el índice activo tras un `RwLock` y el indicador de cancelación del escaneo en curso.
+#[derive(Default)]
+pub struct AppState {
+    pub index: Arc<RwLock<Option<ScanIndex>>>,
+    pub cancel_flag: Mutex<Option<Arc<AtomicBool>>>,
+}
+
 fn specta_builder() -> Builder<tauri::Wry> {
-    Builder::<tauri::Wry>::new().commands(collect_commands![commands::list_drives])
+    Builder::<tauri::Wry>::new().commands(collect_commands![
+        commands::list_drives,
+        commands::start_scan,
+        commands::cancel_scan,
+    ])
 }
 
 #[cfg(any(debug_assertions, test))]
@@ -25,6 +43,7 @@ pub fn run() {
     export_ts_bindings(&builder);
 
     tauri::Builder::default()
+        .manage(AppState::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(builder.invoke_handler())

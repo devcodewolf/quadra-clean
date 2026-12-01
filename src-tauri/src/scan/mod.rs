@@ -43,6 +43,16 @@ pub struct ScanStats {
     pub duration_ms: u64,
 }
 
+/// Eventos enviados por el canal Tauri durante un escaneo.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(tag = "event", content = "data", rename_all = "camelCase")]
+pub enum ScanEvent {
+    Progress(ScanProgress),
+    Finished(ScanStats),
+    Cancelled,
+    Error { message: String },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ScanError {
     NotFound(String),
