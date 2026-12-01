@@ -1,6 +1,7 @@
 mod commands;
 mod drives;
 pub mod index;
+pub mod layout;
 pub mod scan;
 
 use std::sync::atomic::AtomicBool;
@@ -27,6 +28,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
         commands::cancel_scan,
         commands::get_children,
         commands::get_breadcrumbs,
+        commands::get_treemap,
     ])
 }
 

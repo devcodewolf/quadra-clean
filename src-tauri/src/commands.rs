@@ -7,6 +7,7 @@ use tauri::State;
 
 use crate::drives::{self, DriveInfo};
 use crate::index::{BreadcrumbItem, ChildrenPage, SortBy, SortDir};
+use crate::layout::{self, TreemapRect};
 use crate::scan::{self, ScanError, ScanEvent};
 use crate::AppState;
 
@@ -113,4 +114,24 @@ pub fn get_breadcrumbs(
         .ok_or_else(|| "No hay ningún escaneo activo".to_string())?;
 
     Ok(index.get_breadcrumbs(node_id))
+}
+
+/// Calcula los rectángulos visibles del treemap para `node_id` dentro de `width × height`.
+#[tauri::command]
+#[specta::specta]
+pub fn get_treemap(
+    node_id: u32,
+    width: f32,
+    height: f32,
+    max_depth: u8,
+    min_px: f32,
+    state: State<'_, AppState>,
+) -> Result<Vec<TreemapRect>, String> {
+    let guard = state.index.read();
+    let index = guard
+        .as_ref()
+        .ok_or_else(|| "No hay ningún escaneo activo".to_string())?;
+
+    layout::build_treemap(index, node_id, width, height, max_depth, min_px)
+        .ok_or_else(|| format!("Nodo no encontrado: {node_id}"))
 }

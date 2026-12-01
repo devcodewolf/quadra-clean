@@ -15,6 +15,8 @@ export const commands = {
 	getChildren: (nodeId: number, offset: number, limit: number, sortBy: SortBy, sortDir: SortDir, options?: InvokeOptions) => __TAURI_INVOKE<ChildrenPage>("get_children", { nodeId, offset, limit, sortBy, sortDir }, options),
 	/**  Devuelve la ruta de migas de pan desde la raíz hasta `node_id`. */
 	getBreadcrumbs: (nodeId: number, options?: InvokeOptions) => __TAURI_INVOKE<BreadcrumbItem[]>("get_breadcrumbs", { nodeId }, options),
+	/**  Calcula los rectángulos visibles del treemap para `node_id` dentro de `width × height`. */
+	getTreemap: (nodeId: number, width: number | null, height: number | null, maxDepth: number, minPx: number | null, options?: InvokeOptions) => __TAURI_INVOKE<TreemapRect[]>("get_treemap", { nodeId, width, height, maxDepth, minPx }, options),
 };
 
 /* Types */
@@ -88,3 +90,25 @@ export type ScanStats = {
 export type SortBy = "size" | "name" | "modified";
 
 export type SortDir = "desc" | "asc";
+
+/**  Rectángulo listo para dibujar en el canvas 2D del treemap. */
+export type TreemapRect = {
+	id: number,
+	parentId: number,
+	name: string,
+	size: number,
+	files: number,
+	modified: number,
+	isDir: boolean,
+	/**  `true` cuando el bloque actúa como contenedor padre con hijos visibles dentro. */
+	isContainer: boolean,
+	/**  `true` cuando agrupa varios elementos demasiado pequeños para mostrarse solos. */
+	isOther: boolean,
+	depth: number,
+	category: number,
+	safety: number,
+	x: number | null,
+	y: number | null,
+	w: number | null,
+	h: number | null,
+};
