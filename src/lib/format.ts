@@ -1,15 +1,45 @@
+const KIB = 1024;
+const MIB = KIB * 1024;
+const GIB = MIB * 1024;
+const TIB = GIB * 1024;
+
+/**
+ * Formatea bytes en unidades binarias (base 1024), coincidiendo
+ * con las cifras que muestra el Explorador de Windows.
+ */
+export function formatBytes(bytes: number): string {
+  if (bytes <= 0) return "0 B";
+  if (bytes >= TIB) {
+    return `${(bytes / TIB).toFixed(2).replace(".", ",")} TB`;
+  }
+  if (bytes >= GIB) {
+    const gb = bytes / GIB;
+    const decimals = gb >= 100 ? 0 : 1;
+    return `${gb.toFixed(decimals).replace(".", ",")} GB`;
+  }
+  if (bytes >= MIB) {
+    return `${(bytes / MIB).toFixed(1).replace(".", ",")} MB`;
+  }
+  if (bytes >= KIB) {
+    return `${Math.round(bytes / KIB)} KB`;
+  }
+  return `${Math.round(bytes)} B`;
+}
+
+export function bytesToGb(bytes: number): number {
+  return bytes / GIB;
+}
+
 export function formatGb(gb: number): string {
-  if (gb >= 1000) {
-    return `${(gb / 1000).toFixed(1).replace(".", ",")} TB`;
+  if (gb >= 1024) {
+    return `${(gb / 1024).toFixed(2).replace(".", ",")} TB`;
   }
   return `${gb.toFixed(1).replace(".", ",")} GB`;
 }
 
 export function formatGbWhole(gb: number): string {
-  if (gb >= 1000) {
-    const tb = gb / 1000;
-    const formatted = Number.isInteger(tb) ? tb.toString() : tb.toFixed(1).replace(".", ",");
-    return `${formatted} TB`;
+  if (gb >= 1024) {
+    return `${(gb / 1024).toFixed(2).replace(".", ",")} TB`;
   }
   return `${Math.round(gb)} GB`;
 }

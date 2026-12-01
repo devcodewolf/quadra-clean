@@ -60,7 +60,7 @@ async function copyPath(): Promise<void> {
       <div class="px-3 py-2.5 rounded-lg bg-surface-2 flex flex-col gap-0.5">
         <span class="text-[11px] text-muted-foreground">Del espacio usado</span>
         <span class="num text-lg font-medium text-foreground">
-          {{ formatPercent(item.sizeGb, scanStore.activeDrive.usedGb) }}
+          {{ formatPercent(item.sizeGb, scanStore.activeDriveUsedGb) }}
         </span>
       </div>
       <div class="px-3 py-2.5 rounded-lg bg-surface-2 flex flex-col gap-0.5">

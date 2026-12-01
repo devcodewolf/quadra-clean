@@ -23,8 +23,8 @@ const scanStore = useScanStore();
 
 const confirmOpen = ref(false);
 
-const usedBeforeGb = computed(() => scanStore.activeDrive.usedGb);
-const totalGb = computed(() => scanStore.activeDrive.totalGb);
+const usedBeforeGb = computed(() => scanStore.activeDriveUsedGb);
+const totalGb = computed(() => scanStore.activeDriveTotalGb);
 const freedGb = computed(() => basketStore.totalCheckedGb);
 const usedAfterGb = computed(() => Math.max(0, usedBeforeGb.value - freedGb.value));
 const freeAfterGb = computed(() => Math.min(totalGb.value, totalGb.value - usedAfterGb.value));

@@ -94,7 +94,7 @@ function barWidth(sizeGb: number): string {
             {{ formatGb(row.sizeGb) }}
           </span>
           <span class="hidden xl:block text-right num text-xs text-muted-foreground">
-            {{ formatPercent(row.sizeGb, scanStore.activeDrive.usedGb) }}
+            {{ formatPercent(row.sizeGb, scanStore.activeDriveUsedGb) }}
           </span>
           <span class="hidden xl:block text-right num text-xs text-muted-foreground">
             {{ formatCount(row.files) }}

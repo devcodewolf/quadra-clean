@@ -30,7 +30,7 @@ Carpetas clave: `src/components`, `src/stores`, `src-tauri/src/{scan,index,rules
 |---|---|---|---|
 | 0 Esqueleto | completada | fase-0 | Tauri 2 + Vue 3 + Tailwind 4 + shadcn-vue + @fontsource + TS strict |
 | 1 UI con datos de ejemplo | completada | fase-1 | TitleBar sin marco, vue-router, Pinia, tema sistema/oscuro/crema y 3 vistas con mocks |
-| 2 Unidades | pendiente | | |
+| 2 Unidades | en validación | | `drives.rs` (sysinfo 0.40), `tauri-specta` -> `bindings.ts`, Inicio real + `plugin-dialog` |
 | 3 Escáner e índice | pendiente | | |
 | 4 Árbol | pendiente | | |
 | 5 Mapa | pendiente | | |
@@ -45,6 +45,8 @@ Carpetas clave: `src/components`, `src/stores`, `src-tauri/src/{scan,index,rules
 ## Decisiones
 - 2026-12-01 — Usar `@lucide/vue` (instalado por `shadcn-vue@2.9.0`) en lugar de `lucide-vue-next` — nuevo nombre oficial del paquete de Lucide 1.x compatible con `shadcn-vue`.
 - 2026-12-01 — Adelantar `git init` y `AGENTS.md` tras el paso 0.4 — permite hacer commits incrementales desde las subfases de Fase 0.
+- 2026-12-01 — Usar `tauri-specta =2.0.0-rc.29`, `specta =2.0.0-rc.28` y `specta-typescript =0.0.15` con `#[specta(type = specta_typescript::Number)]` para campos `u64` de bytes — versiones compatibles con Tauri 2 y exportación explícita sin pérdida de precisión hasta 9 PB.
+- 2026-12-01 — Formatear tamaños en unidades binarias (base 1024) en `src/lib/format.ts` — coincide con los totales mostrados por el Explorador de Windows.
 
 ## Mediciones
 | Fecha | Ruta | Archivos | Tiempo | RAM proceso |

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onMounted } from "vue";
 import { RouterLink } from "vue-router";
 import {
   ArrowLeft,
@@ -20,10 +21,16 @@ import StatusBar from "@/components/StatusBar.vue";
 import { useScanStore } from "@/stores/scan";
 import { useUiStore, type ViewMode } from "@/stores/ui";
 import { CATEGORY_META } from "@/lib/colors";
-import { formatGbWhole } from "@/lib/format";
+import { formatBytes } from "@/lib/format";
 
 const scanStore = useScanStore();
 const uiStore = useUiStore();
+
+onMounted(() => {
+  if (scanStore.drives.length === 0) {
+    void scanStore.loadDrives();
+  }
+});
 
 const viewOptions: Array<{ id: ViewMode; label: string }> = [
   { id: "map", label: "Mapa" },
@@ -58,15 +65,14 @@ function drivePercent(used: number, total: number): number {
         </button>
       </div>
 
-      <nav aria-label="Ruta" class="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+      <nav aria-label="Ruta" class="flex items-center gap-1.5 text-[13px] text-muted-foreground min-w-0">
         <RouterLink
           to="/"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-surface-2 text-foreground num text-xs hover:bg-accent transition-colors duration-150"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-surface-2 text-foreground num text-xs hover:bg-accent transition-colors duration-150 truncate max-w-[260px]"
         >
-          <HardDrive class="size-3.5" :stroke-width="1.5" />
-          {{ scanStore.activeDrive.letter }}\
+          <HardDrive class="size-3.5 shrink-0" :stroke-width="1.5" />
+          <span class="truncate">{{ scanStore.targetPath }}</span>
         </RouterLink>
-        <span class="hidden sm:inline">Disco completo</span>
       </nav>
 
       <label
@@ -142,37 +148,36 @@ function drivePercent(used: number, total: number): number {
 
           <button
             v-for="drive in scanStore.drives"
-            :key="drive.id"
+            :key="drive.mountPoint"
             type="button"
             class="w-full text-left p-3 rounded-xl border flex flex-col gap-2 transition-colors duration-150 cursor-pointer"
             :class="
-              scanStore.activeDriveId === drive.id
+              scanStore.activeDriveLetter === drive.letter
                 ? 'bg-surface-2 border-primary'
                 : 'bg-card border-border hover:border-border-strong'
             "
-            @click="scanStore.selectDrive(drive.id)"
+            @click="scanStore.selectDrive(drive.letter)"
           >
             <div class="flex justify-between items-baseline gap-2">
               <span
                 class="text-sm truncate"
-                :class="scanStore.activeDriveId === drive.id ? 'font-semibold text-foreground' : 'font-medium text-text-secondary'"
+                :class="scanStore.activeDriveLetter === drive.letter ? 'font-semibold text-foreground' : 'font-medium text-text-secondary'"
               >
-                {{ drive.label }}
+                {{ drive.label }} ({{ drive.letter }})
               </span>
               <span class="num text-xs text-muted-foreground shrink-0">
-                {{ drivePercent(drive.usedGb, drive.totalGb) }} %
+                {{ drivePercent(drive.usedBytes, drive.totalBytes) }} %
               </span>
             </div>
             <div class="h-1.5 rounded-full bg-background overflow-hidden">
               <div
                 class="h-full rounded-full"
-                :class="scanStore.activeDriveId === drive.id ? 'bg-primary' : 'bg-muted-foreground'"
-                :style="{ width: `${drivePercent(drive.usedGb, drive.totalGb)}%` }"
+                :class="scanStore.activeDriveLetter === drive.letter ? 'bg-primary' : 'bg-muted-foreground'"
+                :style="{ width: `${drivePercent(drive.usedBytes, drive.totalBytes)}%` }"
               />
             </div>
             <span class="num text-xs text-muted-foreground">
-              {{ formatGbWhole(drive.usedGb) }} de {{ formatGbWhole(drive.totalGb) }} ·
-              {{ drive.scanned ? drive.kind : "sin escanear" }}
+              {{ formatBytes(drive.usedBytes) }} de {{ formatBytes(drive.totalBytes) }} · {{ drive.kind }}
             </span>
           </button>
 
@@ -194,10 +199,10 @@ function drivePercent(used: number, total: number): number {
             <span class="text-xs text-muted-foreground">
               Disco local · escaneado hace un momento
             </span>
-            <h1 class="font-display text-[26px] font-semibold leading-8 tracking-[-0.02em] text-foreground">
-              {{ scanStore.activeDrive.letter }}\
+            <h1 class="font-display text-[26px] font-semibold leading-8 tracking-[-0.02em] text-foreground break-all">
+              {{ scanStore.targetPath }}
               <span class="text-muted-foreground font-medium text-xl">
-                {{ formatGbWhole(scanStore.activeDrive.usedGb) }} usados de {{ formatGbWhole(scanStore.activeDrive.totalGb) }}
+                {{ formatBytes(scanStore.activeDrive.usedBytes) }} usados de {{ formatBytes(scanStore.activeDrive.totalBytes) }}
               </span>
             </h1>
           </div>
