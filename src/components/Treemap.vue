@@ -12,10 +12,10 @@ function tileRing(id: string): string {
 </script>
 
 <template>
-  <div class="relative w-full h-[540px] rounded-xl bg-background border border-border overflow-hidden select-none">
+  <div class="relative w-full h-[540px] rounded-xl bg-background border border-border-strong overflow-hidden select-none">
     <!-- Users\Raul (38.2% x 100%) -->
     <div class="absolute p-[3px] left-0 top-0 w-[38.2%] h-full">
-      <div class="h-full bg-card border border-border rounded-[9px] p-1 flex flex-col gap-1">
+      <div class="h-full bg-card border border-border-strong rounded-[9px] p-1 flex flex-col gap-1">
         <div class="flex justify-between gap-2 px-1.5 py-0.5 text-[11px] text-text-secondary whitespace-nowrap">
           <span class="truncate">Users\Raul</span>
           <span class="num shrink-0">182 GB</span>
@@ -38,7 +38,7 @@ function tileRing(id: string): string {
             </button>
 
             <div
-              class="flex-[38] min-w-0 rounded-sm p-[3px] flex flex-col gap-[3px] bg-surface-2 border border-border"
+              class="flex-[38] min-w-0 rounded-sm p-[3px] flex flex-col gap-[3px] bg-surface-2 border border-border-strong"
               :class="tileRing('app')"
             >
               <button
@@ -91,7 +91,7 @@ function tileRing(id: string): string {
 
           <!-- Row 2: Proyectos + Descargas -->
           <div class="flex-[63] min-h-0 flex gap-[3px]">
-            <div class="flex-[34] min-w-0 rounded-sm p-[3px] flex flex-col gap-[3px] bg-surface-2 border border-border">
+            <div class="flex-[34] min-w-0 rounded-sm p-[3px] flex flex-col gap-[3px] bg-surface-2 border border-border-strong">
               <div class="text-[11px] px-1.5 py-0.5 flex justify-between items-center gap-1.5 text-text-secondary whitespace-nowrap">
                 <span class="flex items-center gap-1 min-w-0">
                   <SafetyBadge variant="dot" level="care" />
@@ -173,7 +173,7 @@ function tileRing(id: string): string {
 
     <!-- SteamLibrary -->
     <div class="absolute p-[3px] left-[38.2%] top-0 w-[36.2%] h-[55.8%]">
-      <div class="h-full bg-card border border-border rounded-[9px] p-1 flex flex-col gap-1">
+      <div class="h-full bg-card border border-border-strong rounded-[9px] p-1 flex flex-col gap-1">
         <div class="flex justify-between items-center gap-2 px-1.5 py-0.5 text-[11px] text-text-secondary whitespace-nowrap">
           <span class="flex items-center gap-1 min-w-0">
             <SafetyBadge variant="dot" level="care" />
@@ -219,7 +219,7 @@ function tileRing(id: string): string {
 
     <!-- Program Files -->
     <div class="absolute p-[3px] left-[74.4%] top-0 w-[25.6%] h-[55.8%]">
-      <div class="h-full bg-card border border-border rounded-[9px] p-1 flex flex-col gap-1">
+      <div class="h-full bg-card border border-border-strong rounded-[9px] p-1 flex flex-col gap-1">
         <div class="flex justify-between items-center gap-2 px-1.5 py-0.5 text-[11px] text-text-secondary whitespace-nowrap">
           <span class="flex items-center gap-1 min-w-0">
             <SafetyBadge variant="dot" level="danger" />
