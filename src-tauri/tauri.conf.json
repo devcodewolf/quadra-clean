@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "quadra",
+  "productName": "Quadra",
   "version": "0.1.0",
   "identifier": "dev.devcodewolf.quadra",
   "build": {
@@ -12,9 +12,13 @@
   "app": {
     "windows": [
       {
-        "title": "quadra",
-        "width": 800,
-        "height": 600
+        "title": "Quadra",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 600,
+        "decorations": false,
+        "backgroundColor": "#0B0E13"
       }
     ],
     "security": {
