@@ -31,7 +31,7 @@ Carpetas clave: `src/components`, `src/stores`, `src-tauri/src/{scan,index,rules
 | 0 Esqueleto | completada | fase-0 | Tauri 2 + Vue 3 + Tailwind 4 + shadcn-vue + @fontsource + TS strict |
 | 1 UI con datos de ejemplo | completada | fase-1 | TitleBar sin marco, vue-router, Pinia, tema sistema/oscuro/crema y 3 vistas con mocks |
 | 2 Unidades | completada | fase-2 | `drives.rs` (sysinfo 0.40), `tauri-specta` -> `bindings.ts`, Inicio real + `plugin-dialog` |
-| 3 Escáner e índice | en validación | | Pasos 3.1–3.4 listos (`index/`, `scan/` con `jwalk` + `lasso`, progreso/cancelación); falta 3.5 (medir C:\) |
+| 3 Escáner e índice | completada | fase-3 | Índice 40 B/nodo (`lasso`), escáner paralelo `rayon` + `read_dir`, progreso/cancelación y RAM real |
 | 4 Árbol | pendiente | | |
 | 5 Mapa | pendiente | | |
 | 6 Detalles y seguridad | pendiente | | |
@@ -47,7 +47,9 @@ Carpetas clave: `src/components`, `src/stores`, `src-tauri/src/{scan,index,rules
 - 2026-12-01 — Adelantar `git init` y `AGENTS.md` tras el paso 0.4 — permite hacer commits incrementales desde las subfases de Fase 0.
 - 2026-12-01 — Usar `tauri-specta =2.0.0-rc.29`, `specta =2.0.0-rc.28` y `specta-typescript =0.0.15` con `#[specta(type = specta_typescript::Number)]` para campos `u64` de bytes — versiones compatibles con Tauri 2 y exportación explícita sin pérdida de precisión hasta 9 PB.
 - 2026-12-01 — Formatear tamaños en unidades binarias (base 1024) en `src/lib/format.ts` — coincide con los totales mostrados por el Explorador de Windows.
+- 2026-12-01 — Sustituir `jwalk` por recorrido paralelo directo con `rayon` + `std::fs::read_dir` y `opt-level = 2` en `[profile.dev]` — evita dobles llamadas al SO y reduce el escaneo de `C:\` (3,28 M archivos) de 1 min 24 s a 9,3 s.
 
 ## Mediciones
 | Fecha | Ruta | Archivos | Tiempo | RAM proceso |
 |---|---|---|---|---|
+| 2026-12-01 | `C:\` | 3.281.509 (+532.401 carpetas) | 9,3 s | 233–259 MB |
