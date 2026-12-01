@@ -1,5 +1,5 @@
 import { computed, ref } from "vue";
-import { defineStore } from "pinia";
+import { acceptHMRUpdate, defineStore } from "pinia";
 import { Channel } from "@tauri-apps/api/core";
 import {
   commands,
@@ -511,3 +511,7 @@ export const useScanStore = defineStore("scan", () => {
     selectCustomFolder,
   };
 });
+
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(useScanStore, import.meta.hot));
+}

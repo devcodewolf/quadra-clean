@@ -1,5 +1,5 @@
 import { computed, ref } from "vue";
-import { defineStore } from "pinia";
+import { acceptHMRUpdate, defineStore } from "pinia";
 import type { NodeDetails } from "@/lib/bindings";
 import { MOCK_ITEMS, type MockScanItem } from "@/mocks/scanData";
 
@@ -121,10 +121,37 @@ export const useBasketStore = defineStore("basket", () => {
     realEntries.value = [];
   }
 
-  function removeRealNodes(nodeIds: number[]): void {
-    if (nodeIds.length === 0) return;
+  function setAllRealChecked(checked: boolean): void {
+    for (const entry of realEntries.value) {
+      entry.checked = checked;
+    }
+  }
+
+  function removeRealNode(nodeId: number): void {
+    realEntries.value = realEntries.value.filter((e) => e.nodeId !== nodeId);
+  }
+
+  function removeRealNodes(nodeIds: number[], deletedPaths: string[] = []): void {
+    if (nodeIds.length === 0 && deletedPaths.length === 0) return;
     const toRemove = new Set(nodeIds);
-    realEntries.value = realEntries.value.filter((e) => !toRemove.has(e.nodeId));
+    const prefixes = deletedPaths.map((p) => {
+      const normalized = p.toLowerCase().replace(/[\\/]+$/, "");
+      return `${normalized}\\`;
+    });
+
+    realEntries.value = realEntries.value.filter((entry) => {
+      if (toRemove.has(entry.nodeId)) return false;
+      if (prefixes.length === 0) return true;
+      const lowerPath = entry.path.toLowerCase();
+      return !prefixes.some((prefix) => lowerPath.startsWith(prefix));
+    });
+  }
+
+  function updateRealNodeSize(nodeId: number, size: number, files: number): void {
+    const existing = realEntries.value.find((e) => e.nodeId === nodeId);
+    if (!existing) return;
+    existing.size = size;
+    existing.files = files;
   }
 
   function setDeleteMode(mode: DeleteMode): void {
@@ -147,8 +174,15 @@ export const useBasketStore = defineStore("basket", () => {
     isRealNodeInBasket,
     toggleRealNode,
     setRealChecked,
+    setAllRealChecked,
     clearRealEntries,
+    removeRealNode,
     removeRealNodes,
+    updateRealNodeSize,
     setDeleteMode,
   };
 });
+
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(useBasketStore, import.meta.hot));
+}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
-import { AlertTriangle, ArrowLeft, CheckCircle2, Info, Loader2, Trash2 } from "@lucide/vue";
+import { AlertTriangle, ArrowLeft, CheckCircle2, Info, Loader2, Trash2, X } from "@lucide/vue";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
@@ -34,7 +34,23 @@ const deleting = ref(false);
 const permanentConfirmOpen = ref(false);
 const mockPreviewOpen = ref(false);
 const lastSummary = ref<DeleteSummary | null>(null);
+const lastSummaryMode = ref<DeleteMode>("trash");
 const deleteError = ref<string | null>(null);
+
+const allRealChecked = computed(
+  () =>
+    basketStore.realEntries.length > 0 &&
+    basketStore.realCheckedCount === basketStore.realEntries.length,
+);
+
+const showCompletedState = computed(
+  () => isReal.value && basketStore.realEntries.length === 0 && lastSummary.value !== null,
+);
+
+const permanentPreviewItems = computed(() => basketStore.realCheckedItems.slice(0, 5));
+const permanentOverflowCount = computed(() =>
+  Math.max(0, basketStore.realCheckedItems.length - permanentPreviewItems.value.length),
+);
 
 // Métricas en modo real (bytes)
 const realUsedBefore = computed(() => scanStore.activeDrive.usedBytes);
@@ -88,22 +104,50 @@ function handleModeChange(value: unknown): void {
   }
 }
 
+async function refreshRemainingBasketSizes(): Promise<void> {
+  const remaining = [...basketStore.realEntries];
+  if (remaining.length === 0) return;
+
+  await Promise.all(
+    remaining.map(async (entry) => {
+      try {
+        const details = await commands.getDetails(entry.nodeId);
+        if (!details) {
+          basketStore.removeRealNode(entry.nodeId);
+          return;
+        }
+        basketStore.updateRealNodeSize(entry.nodeId, details.size, details.files);
+      } catch {
+        // Si ya no existe en el índice, lo quitamos de la lista
+        basketStore.removeRealNode(entry.nodeId);
+      }
+    }),
+  );
+}
+
 async function executeRealDelete(): Promise<void> {
-  const ids = basketStore.realCheckedItems.map((e) => e.nodeId);
+  const selected = basketStore.realCheckedItems;
+  const ids = selected.map((e) => e.nodeId);
   if (ids.length === 0) return;
 
+  const modeUsed = basketStore.deleteMode;
   deleting.value = true;
   deleteError.value = null;
   lastSummary.value = null;
 
   try {
-    const summary = await commands.deleteItems(ids, basketStore.deleteMode);
+    const summary = await commands.deleteItems(ids, modeUsed);
     lastSummary.value = summary;
+    lastSummaryMode.value = modeUsed;
 
-    const deletedIds = summary.results.filter((r) => r.ok).map((r) => r.nodeId);
+    const deletedResults = summary.results.filter((r) => r.ok);
+    const deletedIds = deletedResults.map((r) => r.nodeId);
+    const deletedPaths = deletedResults.map((r) => r.path);
+
     if (deletedIds.length > 0) {
-      basketStore.removeRealNodes(deletedIds);
+      basketStore.removeRealNodes(deletedIds, deletedPaths);
       scanStore.applyDeletionSummary(summary.totalFreedBytes, deletedIds);
+      await refreshRemainingBasketSizes();
     }
   } catch (err) {
     deleteError.value = err instanceof Error ? err.message : String(err);
@@ -111,6 +155,14 @@ async function executeRealDelete(): Promise<void> {
     deleting.value = false;
     permanentConfirmOpen.value = false;
   }
+}
+
+function dismissSummary(): void {
+  lastSummary.value = null;
+}
+
+function toggleSelectAllReal(): void {
+  basketStore.setAllRealChecked(!allRealChecked.value);
 }
 
 function handleCleanClick(): void {
@@ -149,9 +201,71 @@ function handleCleanClick(): void {
         </p>
       </header>
 
-      <!-- Resumen tras ejecutar una limpieza real -->
+      <!-- Estado completado cuando se ha vaciado toda la cesta -->
       <section
-        v-if="lastSummary"
+        v-if="showCompletedState && lastSummary"
+        class="rounded-2xl border p-8 bg-card flex flex-col items-center text-center gap-4 max-w-2xl mx-auto w-full"
+        :class="lastSummary.failedCount > 0 ? 'border-care/40' : 'border-safe/40'"
+      >
+        <div
+          class="size-12 rounded-full flex items-center justify-center"
+          :class="lastSummary.failedCount > 0 ? 'bg-care-soft text-care' : 'bg-safe-soft text-safe'"
+        >
+          <CheckCircle2 v-if="lastSummary.failedCount === 0" class="size-6" :stroke-width="1.8" />
+          <AlertTriangle v-else class="size-6" :stroke-width="1.8" />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <h2 class="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground">
+            Limpieza completada
+          </h2>
+          <p class="font-display text-4xl font-semibold text-safe num">
+            {{ formatBytes(lastSummary.totalFreedBytes) }} liberados
+          </p>
+          <p class="text-sm text-muted-foreground mt-1">
+            {{ lastSummary.deletedCount }}
+            {{ lastSummary.deletedCount === 1 ? "elemento eliminado" : "elementos eliminados" }}
+            ·
+            {{
+              lastSummaryMode === "trash"
+                ? "Enviado a la Papelera de reciclaje (puedes restaurarlo desde Windows)."
+                : "Borrado definitivamente del disco."
+            }}
+          </p>
+        </div>
+
+        <ul
+          v-if="lastSummary.results.some((r) => !r.ok)"
+          class="w-full text-left text-xs text-text-secondary bg-care-soft border border-care/30 rounded-xl p-3.5 space-y-1.5"
+        >
+          <li class="font-semibold text-foreground">
+            {{ lastSummary.failedCount }}
+            {{ lastSummary.failedCount === 1 ? "elemento omitido o bloqueado" : "elementos omitidos o bloqueados" }}:
+          </li>
+          <li
+            v-for="item in lastSummary.results.filter((r) => !r.ok)"
+            :key="item.nodeId"
+            class="pl-3 list-disc list-inside"
+          >
+            <span class="font-medium text-foreground">{{ item.name }}</span>:
+            {{ item.error }}
+          </li>
+        </ul>
+
+        <div class="flex items-center gap-3 mt-2">
+          <RouterLink
+            to="/scan"
+            class="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
+          >
+            <ArrowLeft class="size-4" :stroke-width="1.8" />
+            Volver al mapa
+          </RouterLink>
+        </div>
+      </section>
+
+      <!-- Resumen compacto cuando aún quedan elementos sin borrar en la cesta -->
+      <section
+        v-else-if="lastSummary"
         class="rounded-xl border p-4 flex flex-col gap-3"
         :class="
           lastSummary.failedCount > 0
@@ -159,28 +273,46 @@ function handleCleanClick(): void {
             : 'bg-safe-soft border-safe/40'
         "
       >
-        <div class="flex items-center gap-2.5">
-          <CheckCircle2
-            v-if="lastSummary.failedCount === 0"
-            class="size-5 text-safe shrink-0"
-            :stroke-width="1.8"
-          />
-          <AlertTriangle
-            v-else
-            class="size-5 text-care shrink-0"
-            :stroke-width="1.8"
-          />
-          <div class="flex flex-col">
-            <span class="font-semibold text-sm text-foreground">
-              Limpieza completada: {{ formatBytes(lastSummary.totalFreedBytes) }} liberados
-              ({{ lastSummary.deletedCount }}
-              {{ lastSummary.deletedCount === 1 ? "elemento" : "elementos" }})
-            </span>
-            <span v-if="lastSummary.failedCount > 0" class="text-xs text-text-secondary">
-              {{ lastSummary.failedCount }}
-              {{ lastSummary.failedCount === 1 ? "elemento omitido o bloqueado" : "elementos omitidos o bloqueados" }}.
-            </span>
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <CheckCircle2
+              v-if="lastSummary.failedCount === 0"
+              class="size-5 text-safe shrink-0"
+              :stroke-width="1.8"
+            />
+            <AlertTriangle
+              v-else
+              class="size-5 text-care shrink-0"
+              :stroke-width="1.8"
+            />
+            <div class="flex flex-col">
+              <span class="font-semibold text-sm text-foreground">
+                Limpieza completada: {{ formatBytes(lastSummary.totalFreedBytes) }} liberados
+                ({{ lastSummary.deletedCount }}
+                {{ lastSummary.deletedCount === 1 ? "elemento" : "elementos" }})
+              </span>
+              <span class="text-xs text-text-secondary">
+                {{
+                  lastSummaryMode === "trash"
+                    ? "Los elementos borrados se han movido a la Papelera de reciclaje."
+                    : "Los elementos borrados se han eliminado definitivamente."
+                }}
+                <template v-if="lastSummary.failedCount > 0">
+                  · {{ lastSummary.failedCount }}
+                  {{ lastSummary.failedCount === 1 ? "omitido o bloqueado" : "omitidos o bloqueados" }}.
+                </template>
+              </span>
+            </div>
           </div>
+
+          <button
+            type="button"
+            class="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-2 transition-colors cursor-pointer"
+            title="Cerrar aviso"
+            @click="dismissSummary"
+          >
+            <X class="size-4" />
+          </button>
         </div>
 
         <ul
@@ -199,14 +331,48 @@ function handleCleanClick(): void {
 
       <div
         v-if="deleteError"
-        class="p-4 rounded-xl bg-danger-soft border border-danger/40 text-sm text-danger"
+        class="p-4 rounded-xl bg-danger-soft border border-danger/40 text-sm text-danger flex items-center justify-between gap-3"
       >
-        {{ deleteError }}
+        <span>{{ deleteError }}</span>
+        <button
+          type="button"
+          class="p-1 rounded-md hover:bg-danger/10 cursor-pointer shrink-0"
+          title="Cerrar error"
+          @click="deleteError = null"
+        >
+          <X class="size-4" />
+        </button>
       </div>
 
-      <div class="flex flex-col lg:flex-row gap-5 items-start">
+      <div v-if="!showCompletedState" class="flex flex-col lg:flex-row gap-5 items-start">
         <!-- Lista de elementos (modo real) -->
         <section v-if="isReal" class="flex-1 w-full min-w-0 flex flex-col gap-2.5">
+          <div
+            v-if="basketStore.realEntries.length > 0"
+            class="flex items-center justify-between gap-3 px-1 pb-1 text-xs text-muted-foreground"
+          >
+            <span>
+              {{ basketStore.realCheckedCount }} de {{ basketStore.realEntries.length }}
+              {{ basketStore.realEntries.length === 1 ? "elemento seleccionado" : "elementos seleccionados" }}
+            </span>
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                class="text-primary hover:underline cursor-pointer"
+                @click="toggleSelectAllReal"
+              >
+                {{ allRealChecked ? "Desmarcar todos" : "Marcar todos" }}
+              </button>
+              <button
+                type="button"
+                class="text-muted-foreground hover:text-danger transition-colors cursor-pointer"
+                @click="basketStore.clearRealEntries()"
+              >
+                Vaciar cesta
+              </button>
+            </div>
+          </div>
+
           <div
             v-if="basketStore.realEntries.length === 0"
             class="p-8 rounded-2xl bg-card border border-border text-center flex flex-col items-center gap-3"
@@ -227,7 +393,12 @@ function handleCleanClick(): void {
           <div
             v-for="entry in basketStore.realEntries"
             :key="entry.nodeId"
-            class="grid grid-cols-[18px_12px_minmax(0,1fr)_auto] gap-3.5 items-center px-4 py-4 rounded-xl bg-card border border-border hover:border-border-strong transition-colors duration-150 cursor-pointer"
+            class="grid grid-cols-[18px_12px_minmax(0,1fr)_auto_auto] gap-3 items-center px-4 py-3.5 rounded-xl bg-card border transition-colors duration-150 cursor-pointer"
+            :class="
+              entry.checked
+                ? 'border-border hover:border-border-strong'
+                : 'border-border/60 opacity-65 hover:opacity-100'
+            "
             @click="basketStore.setRealChecked(entry.nodeId, !entry.checked)"
           >
             <Checkbox
@@ -262,6 +433,15 @@ function handleCleanClick(): void {
             >
               {{ formatBytes(entry.size) }}
             </span>
+
+            <button
+              type="button"
+              class="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-surface-2 transition-colors cursor-pointer"
+              title="Quitar de la cesta"
+              @click.stop="basketStore.removeRealNode(entry.nodeId)"
+            >
+              <X class="size-3.5" />
+            </button>
           </div>
 
           <div class="flex items-center gap-2.5 px-1 py-3 text-[13px] text-muted-foreground">
@@ -449,6 +629,23 @@ function handleCleanClick(): void {
             <strong>no se podrán recuperar</strong>.
           </DialogDescription>
         </DialogHeader>
+        <ul
+          v-if="permanentPreviewItems.length > 0"
+          class="rounded-lg bg-surface-2 border border-border px-3 py-2.5 text-xs space-y-1.5 max-h-40 overflow-y-auto"
+        >
+          <li
+            v-for="item in permanentPreviewItems"
+            :key="item.nodeId"
+            class="flex items-center justify-between gap-2"
+          >
+            <span class="truncate text-foreground font-medium">{{ item.name }}</span>
+            <span class="num text-muted-foreground shrink-0">{{ formatBytes(item.size) }}</span>
+          </li>
+          <li v-if="permanentOverflowCount > 0" class="text-muted-foreground">
+            … y {{ permanentOverflowCount }}
+            {{ permanentOverflowCount === 1 ? "elemento más" : "elementos más" }}
+          </li>
+        </ul>
         <DialogFooter class="gap-2">
           <Button variant="outline" :disabled="deleting" @click="permanentConfirmOpen = false">
             Cancelar
