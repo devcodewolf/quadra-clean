@@ -36,6 +36,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
         commands::get_category_breakdown,
         commands::reveal_in_explorer,
         commands::open_steam_uninstall,
+        commands::search,
     ])
 }
 

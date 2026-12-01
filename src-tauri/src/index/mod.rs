@@ -59,6 +59,47 @@ pub struct BreadcrumbItem {
     pub name: String,
 }
 
+/// Filtros de búsqueda sobre el índice en memoria.
+#[derive(Debug, Clone, Deserialize, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchQuery {
+    pub text: String,
+    pub extension: Option<String>,
+    #[specta(type = specta_typescript::Number)]
+    pub min_bytes: u64,
+    pub older_than_days: u32,
+    pub files_only: bool,
+    pub limit: u32,
+}
+
+/// Resultado individual devuelto por `search`.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchResultItem {
+    pub id: u32,
+    pub parent_id: u32,
+    pub name: String,
+    pub path: String,
+    pub is_dir: bool,
+    #[specta(type = specta_typescript::Number)]
+    pub size: u64,
+    pub files: u32,
+    #[specta(type = specta_typescript::Number)]
+    pub modified: u64,
+    pub category: u8,
+    pub safety: u8,
+}
+
+/// Respuesta completa de una búsqueda sobre el índice.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchResponse {
+    pub total_matches: u32,
+    #[specta(type = specta_typescript::Number)]
+    pub duration_ms: u64,
+    pub items: Vec<SearchResultItem>,
+}
+
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NodeKind {
@@ -402,6 +443,102 @@ impl ScanIndex {
         chain.reverse();
         chain
     }
+
+    /// Busca nodos en el índice aplicando filtros de texto, extensión, tamaño mínimo y antigüedad.
+    /// Devuelve los resultados ordenados de mayor a menor tamaño (hasta `limit`).
+    pub fn search(&self, query: &SearchQuery, now_secs: u64) -> SearchResponse {
+        let started = std::time::Instant::now();
+        let needle = query.text.trim().to_lowercase();
+        let extensions: Vec<String> = query
+            .extension
+            .as_deref()
+            .unwrap_or("")
+            .split([',', ';', ' '])
+            .map(|s| s.trim().trim_start_matches('.').to_lowercase())
+            .filter(|s| !s.is_empty())
+            .collect();
+
+        let cutoff_secs = if query.older_than_days > 0 {
+            Some(now_secs.saturating_sub(u64::from(query.older_than_days) * 86_400))
+        } else {
+            None
+        };
+
+        let capped_limit = query.limit.clamp(1, 500) as usize;
+        let has_ext_filter = !extensions.is_empty();
+        let has_text_filter = !needle.is_empty();
+
+        // Filtrar primero por enteros baratos antes de resolver cadenas en el interner.
+        let mut matched_ids: Vec<(u32, u64)> = Vec::new();
+        for (idx, node) in self.nodes.iter().enumerate().skip(1) {
+            if node.deleted {
+                continue;
+            }
+            if node.size < query.min_bytes {
+                continue;
+            }
+            if (query.files_only || has_ext_filter) && node.is_dir() {
+                continue;
+            }
+            if let Some(cutoff) = cutoff_secs {
+                if node.modified == 0 || node.modified > cutoff {
+                    continue;
+                }
+            }
+
+            if has_ext_filter || has_text_filter {
+                let name_lower = self.interner.resolve(&node.name).to_lowercase();
+                if has_ext_filter {
+                    let matches_ext = name_lower
+                        .rfind('.')
+                        .map(|dot| &name_lower[dot + 1..])
+                        .is_some_and(|ext| extensions.iter().any(|wanted| wanted == ext));
+                    if !matches_ext {
+                        continue;
+                    }
+                }
+                if has_text_filter && !name_lower.contains(&needle) {
+                    continue;
+                }
+            }
+
+            matched_ids.push((idx as u32, node.size));
+        }
+
+        let total_matches = matched_ids.len() as u32;
+
+        // Ordenar solo lo necesario: si hay muchos resultados, ordenar por tamaño descendente.
+        if matched_ids.len() > capped_limit {
+            matched_ids.select_nth_unstable_by(capped_limit, |a, b| b.1.cmp(&a.1));
+            matched_ids.truncate(capped_limit);
+        }
+        matched_ids.sort_unstable_by(|a, b| b.1.cmp(&a.1));
+
+        let items = matched_ids
+            .into_iter()
+            .map(|(id, _)| {
+                let node = &self.nodes[id as usize];
+                SearchResultItem {
+                    id,
+                    parent_id: node.parent,
+                    name: self.node_name(id).to_string(),
+                    path: self.node_path(id).to_string_lossy().into_owned(),
+                    is_dir: node.is_dir(),
+                    size: node.size,
+                    files: node.files,
+                    modified: node.modified,
+                    category: node.category,
+                    safety: node.safety,
+                }
+            })
+            .collect();
+
+        SearchResponse {
+            total_matches,
+            duration_ms: started.elapsed().as_millis() as u64,
+            items,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -521,5 +658,53 @@ mod tests {
             crumbs.iter().map(|c| (c.id, c.name.as_str())).collect::<Vec<_>>(),
             vec![(0, "C:\\"), (users, "Users"), (raul, "Raul")]
         );
+    }
+
+    #[test]
+    fn search_filters_by_text_extension_size_and_age() {
+        let mut index = ScanIndex::new(PathBuf::from("C:\\Root"));
+        let now: u64 = 1_800_000_000;
+        let old_ts = now - (120 * 86_400); // hace 120 días
+        let recent_ts = now - (5 * 86_400); // hace 5 días
+
+        let vids = index.add_node(0, "Videos", NodeKind::Dir, 0, recent_ts);
+        let _big_mp4 = index.add_node(vids, "pelicula_4k.mp4", NodeKind::File, 2_000_000_000, old_ts);
+        let _small_mp4 = index.add_node(vids, "clip.mp4", NodeKind::File, 50_000_000, recent_ts);
+        let _big_mkv = index.add_node(vids, "serie.mkv", NodeKind::File, 1_500_000_000, recent_ts);
+        let _doc = index.add_node(0, "manual.pdf", NodeKind::File, 5_000_000, old_ts);
+        index.finalize();
+
+        // Vídeos > 1 GB (mp4, mkv) ordenados de mayor a menor
+        let res = index.search(
+            &SearchQuery {
+                text: String::new(),
+                extension: Some("mp4, mkv".to_string()),
+                min_bytes: 1_000_000_000,
+                older_than_days: 0,
+                files_only: true,
+                limit: 50,
+            },
+            now,
+        );
+        assert_eq!(res.total_matches, 2);
+        assert_eq!(
+            res.items.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(),
+            vec!["pelicula_4k.mp4", "serie.mkv"]
+        );
+
+        // Sin modificar hace más de 90 días + texto "pelicula"
+        let old_res = index.search(
+            &SearchQuery {
+                text: "PELICULA".to_string(),
+                extension: None,
+                min_bytes: 0,
+                older_than_days: 90,
+                files_only: true,
+                limit: 50,
+            },
+            now,
+        );
+        assert_eq!(old_res.total_matches, 1);
+        assert_eq!(old_res.items[0].name, "pelicula_4k.mp4");
     }
 }

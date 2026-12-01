@@ -9,7 +9,9 @@ use tauri::ipc::Channel;
 use tauri::State;
 
 use crate::drives::{self, DriveInfo};
-use crate::index::{BreadcrumbItem, ChildrenPage, SortBy, SortDir, NONE_NODE};
+use crate::index::{
+    BreadcrumbItem, ChildrenPage, SearchQuery, SearchResponse, SortBy, SortDir, NONE_NODE,
+};
 use crate::layout::{self, TreemapRect};
 use crate::rules::{self, steam::SteamCatalog};
 use crate::scan::{self, ScanError, ScanEvent};
@@ -336,4 +338,28 @@ pub fn open_steam_uninstall(appid: String) -> Result<(), String> {
     }
 
     Ok(())
+}
+
+/// Busca archivos y carpetas en el índice en un hilo aparte para no bloquear la interfaz.
+#[tauri::command]
+#[specta::specta]
+pub async fn search(
+    query: SearchQuery,
+    state: State<'_, AppState>,
+) -> Result<SearchResponse, String> {
+    let index_arc = Arc::clone(&state.index);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let guard = index_arc.read();
+        let index = guard
+            .as_ref()
+            .ok_or_else(|| "No hay ningún escaneo activo".to_string())?;
+        let now_secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+
+        Ok(index.search(&query, now_secs))
+    })
+    .await
+    .map_err(|e| format!("Error al ejecutar la búsqueda: {e}"))?
 }

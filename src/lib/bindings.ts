@@ -25,6 +25,8 @@ export const commands = {
 	revealInExplorer: (nodeId: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("reveal_in_explorer", { nodeId }, options),
 	/**  Abre el diálogo de desinstalación oficial de Steam para un `appid` numérico. */
 	openSteamUninstall: (appid: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_steam_uninstall", { appid }, options),
+	/**  Busca archivos y carpetas en el índice en un hilo aparte para no bloquear la interfaz. */
+	search: (query: SearchQuery_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<SearchResponse>("search", { query }, options),
 };
 
 /* Types */
@@ -140,6 +142,50 @@ export type ScanStats = {
 	inaccessibleFolders: number,
 	durationMs: number,
 	ramBytes: number,
+};
+
+/**  Filtros de búsqueda sobre el índice en memoria. */
+export type SearchQuery = SearchQuery_Serialize | SearchQuery_Deserialize;
+
+/**  Filtros de búsqueda sobre el índice en memoria. */
+export type SearchQuery_Deserialize = {
+	text: string,
+	extension?: string | null,
+	minBytes: number,
+	olderThanDays: number,
+	filesOnly: boolean,
+	limit: number,
+};
+
+/**  Filtros de búsqueda sobre el índice en memoria. */
+export type SearchQuery_Serialize = {
+	text: string,
+	extension: string | null,
+	minBytes: number,
+	olderThanDays: number,
+	filesOnly: boolean,
+	limit: number,
+};
+
+/**  Respuesta completa de una búsqueda sobre el índice. */
+export type SearchResponse = {
+	totalMatches: number,
+	durationMs: number,
+	items: SearchResultItem[],
+};
+
+/**  Resultado individual devuelto por `search`. */
+export type SearchResultItem = {
+	id: number,
+	parentId: number,
+	name: string,
+	path: string,
+	isDir: boolean,
+	size: number,
+	files: number,
+	modified: number,
+	category: number,
+	safety: number,
 };
 
 export type SortBy = "size" | "name" | "modified";
