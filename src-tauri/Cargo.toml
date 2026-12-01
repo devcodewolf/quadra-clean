@@ -30,6 +30,7 @@ tauri-plugin-dialog = "2.9.0"
 lasso = "0.7.3"
 parking_lot = "0.13.0"
 rayon = "1.12.0"
+keyvalues-parser = "0.2.4"
 
 
 # Optimizar también en desarrollo para que el escaneo de disco vaya a velocidad real

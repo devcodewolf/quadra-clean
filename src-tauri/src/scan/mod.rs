@@ -11,6 +11,7 @@ use specta::Type;
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
 
 use crate::index::{NodeKind, ScanIndex};
+use crate::rules::{self, steam::SteamCatalog};
 
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 
@@ -272,6 +273,7 @@ fn walk_dir_parallel<F: FnMut(ScanProgress) + Send>(
 pub fn scan_directory<F>(
     root: &Path,
     cancel: Arc<AtomicBool>,
+    steam: &SteamCatalog,
     on_progress: F,
 ) -> Result<(ScanIndex, ScanStats), ScanError>
 where
@@ -302,6 +304,7 @@ where
     let mut index = ctx.index.into_inner();
     index.inaccessible_folders = ctx.inaccessible_count.load(Ordering::Relaxed);
     index.finalize();
+    rules::classify_index(&mut index, steam);
 
     let stats = ScanStats {
         root_path: root.to_string_lossy().into_owned(),
@@ -333,7 +336,8 @@ mod tests {
         fs::write(root.join("root.dat"), vec![0u8; 100]).unwrap();
 
         let cancel = Arc::new(AtomicBool::new(false));
-        let (index, stats) = scan_directory(root, cancel, |_| {}).expect("scan ok");
+        let steam = SteamCatalog::default();
+        let (index, stats) = scan_directory(root, cancel, &steam, |_| {}).expect("scan ok");
 
         assert_eq!(stats.total_bytes, 4_600);
         assert_eq!(stats.files, 3);
@@ -354,7 +358,8 @@ mod tests {
         fs::write(dir.path().join("a.bin"), vec![0u8; 64]).unwrap();
 
         let cancel = Arc::new(AtomicBool::new(true));
-        let result = scan_directory(dir.path(), cancel, |_| {});
+        let steam = SteamCatalog::default();
+        let result = scan_directory(dir.path(), cancel, &steam, |_| {});
         assert!(matches!(result, Err(ScanError::Cancelled)));
     }
 }

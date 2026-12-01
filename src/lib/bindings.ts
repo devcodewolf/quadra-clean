@@ -17,6 +17,14 @@ export const commands = {
 	getBreadcrumbs: (nodeId: number, options?: InvokeOptions) => __TAURI_INVOKE<BreadcrumbItem[]>("get_breadcrumbs", { nodeId }, options),
 	/**  Calcula los rectángulos visibles del treemap para `node_id` dentro de `width × height`. */
 	getTreemap: (nodeId: number, width: number | null, height: number | null, maxDepth: number, minPx: number | null, options?: InvokeOptions) => __TAURI_INVOKE<TreemapRect[]>("get_treemap", { nodeId, width, height, maxDepth, minPx }, options),
+	/**  Devuelve los detalles completos y la evaluación de seguridad de un nodo. */
+	getDetails: (nodeId: number, options?: InvokeOptions) => __TAURI_INVOKE<NodeDetails_Serialize>("get_details", { nodeId }, options),
+	/**  Suma el espacio por categoría de los hijos directos de `node_id` para la barra superior. */
+	getCategoryBreakdown: (nodeId: number, options?: InvokeOptions) => __TAURI_INVOKE<CategoryShare[]>("get_category_breakdown", { nodeId }, options),
+	/**  Abre el Explorador de Windows seleccionando el archivo o carpeta (solo lectura). */
+	revealInExplorer: (nodeId: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("reveal_in_explorer", { nodeId }, options),
+	/**  Abre el diálogo de desinstalación oficial de Steam para un `appid` numérico. */
+	openSteamUninstall: (appid: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_steam_uninstall", { appid }, options),
 };
 
 /* Types */
@@ -24,6 +32,12 @@ export const commands = {
 export type BreadcrumbItem = {
 	id: number,
 	name: string,
+};
+
+/**  Distribución de bytes por categoría dentro de una carpeta. */
+export type CategoryShare = {
+	category: number,
+	bytes: number,
 };
 
 /**  Resumen de un hijo devuelto al frontend para la vista de árbol. */
@@ -61,6 +75,47 @@ export type DriveInfo = {
 	isSystem: boolean,
 };
 
+/**  Información detallada y evaluación de seguridad de un nodo seleccionado. */
+export type NodeDetails = NodeDetails_Serialize | NodeDetails_Deserialize;
+
+/**  Información detallada y evaluación de seguridad de un nodo seleccionado. */
+export type NodeDetails_Deserialize = {
+	id: number,
+	name: string,
+	path: string,
+	size: number,
+	rootSize: number,
+	files: number,
+	modified: number,
+	isDir: boolean,
+	category: number,
+	safety: number,
+	safetyLabel: string,
+	safetyReason: string,
+	steamAppid?: string | null,
+	steamName?: string | null,
+	topChildren: TopChild[],
+};
+
+/**  Información detallada y evaluación de seguridad de un nodo seleccionado. */
+export type NodeDetails_Serialize = {
+	id: number,
+	name: string,
+	path: string,
+	size: number,
+	rootSize: number,
+	files: number,
+	modified: number,
+	isDir: boolean,
+	category: number,
+	safety: number,
+	safetyLabel: string,
+	safetyReason: string,
+	steamAppid: string | null,
+	steamName: string | null,
+	topChildren: TopChild[],
+};
+
 /**  Eventos enviados por el canal Tauri durante un escaneo. */
 export type ScanEvent = { event: "progress"; data: ScanProgress } | { event: "finished"; data: ScanStats } | { event: "cancelled" } | { event: "error"; data: {
 	message: string,
@@ -90,6 +145,14 @@ export type ScanStats = {
 export type SortBy = "size" | "name" | "modified";
 
 export type SortDir = "desc" | "asc";
+
+/**  Hijo destacado dentro de una carpeta para el panel de detalles. */
+export type TopChild = {
+	id: number,
+	name: string,
+	size: number,
+	isDir: boolean,
+};
 
 /**  Rectángulo listo para dibujar en el canvas 2D del treemap. */
 export type TreemapRect = {

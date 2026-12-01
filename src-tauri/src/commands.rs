@@ -1,15 +1,63 @@
 use std::path::PathBuf;
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use serde::Serialize;
+use specta::Type;
 use tauri::ipc::Channel;
 use tauri::State;
 
 use crate::drives::{self, DriveInfo};
-use crate::index::{BreadcrumbItem, ChildrenPage, SortBy, SortDir};
+use crate::index::{BreadcrumbItem, ChildrenPage, SortBy, SortDir, NONE_NODE};
 use crate::layout::{self, TreemapRect};
+use crate::rules::{self, steam::SteamCatalog};
 use crate::scan::{self, ScanError, ScanEvent};
 use crate::AppState;
+
+/// Hijo destacado dentro de una carpeta para el panel de detalles.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TopChild {
+    pub id: u32,
+    pub name: String,
+    #[specta(type = specta_typescript::Number)]
+    pub size: u64,
+    pub is_dir: bool,
+}
+
+/// Información detallada y evaluación de seguridad de un nodo seleccionado.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NodeDetails {
+    pub id: u32,
+    pub name: String,
+    pub path: String,
+    #[specta(type = specta_typescript::Number)]
+    pub size: u64,
+    #[specta(type = specta_typescript::Number)]
+    pub root_size: u64,
+    pub files: u32,
+    #[specta(type = specta_typescript::Number)]
+    pub modified: u64,
+    pub is_dir: bool,
+    pub category: u8,
+    pub safety: u8,
+    pub safety_label: String,
+    pub safety_reason: String,
+    pub steam_appid: Option<String>,
+    pub steam_name: Option<String>,
+    pub top_children: Vec<TopChild>,
+}
+
+/// Distribución de bytes por categoría dentro de una carpeta.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CategoryShare {
+    pub category: u8,
+    #[specta(type = specta_typescript::Number)]
+    pub bytes: u64,
+}
 
 /// Devuelve la lista de unidades montadas en el PC.
 #[tauri::command]
@@ -36,7 +84,6 @@ pub fn start_scan(
         return Err(format!("La ruta no existe o no es accesible: {trimmed}"));
     }
 
-    // Cancelar cualquier escaneo previo antes de iniciar uno nuevo.
     let cancel_flag = Arc::new(AtomicBool::new(false));
     {
         let mut active = state.cancel_flag.lock();
@@ -46,9 +93,14 @@ pub fn start_scan(
     }
 
     let index_slot = Arc::clone(&state.index);
+    let steam_slot = Arc::clone(&state.steam);
 
     std::thread::spawn(move || {
-        let result = scan::scan_directory(&root, Arc::clone(&cancel_flag), |progress| {
+        // Descubrir juegos de Steam instalados una vez por escaneo.
+        let catalog = SteamCatalog::discover();
+        *steam_slot.write() = catalog.clone();
+
+        let result = scan::scan_directory(&root, Arc::clone(&cancel_flag), &catalog, |progress| {
             let _ = on_event.send(ScanEvent::Progress(progress));
         });
 
@@ -134,4 +186,154 @@ pub fn get_treemap(
 
     layout::build_treemap(index, node_id, width, height, max_depth, min_px)
         .ok_or_else(|| format!("Nodo no encontrado: {node_id}"))
+}
+
+/// Devuelve los detalles completos y la evaluación de seguridad de un nodo.
+#[tauri::command]
+#[specta::specta]
+pub fn get_details(node_id: u32, state: State<'_, AppState>) -> Result<NodeDetails, String> {
+    let guard = state.index.read();
+    let index = guard
+        .as_ref()
+        .ok_or_else(|| "No hay ningún escaneo activo".to_string())?;
+    let node = index
+        .nodes
+        .get(node_id as usize)
+        .ok_or_else(|| format!("Nodo no encontrado: {node_id}"))?;
+
+    let path = index.node_path(node_id);
+    let steam = state.steam.read();
+    let assess = rules::assess_path(&path, node.is_dir(), &steam);
+
+    let mut top_children: Vec<TopChild> = Vec::new();
+    let mut cur = node.first_child;
+    while cur != NONE_NODE && top_children.len() < 4 {
+        let child = &index.nodes[cur as usize];
+        if !child.deleted && child.size > 0 {
+            top_children.push(TopChild {
+                id: cur,
+                name: index.node_name(cur).to_string(),
+                size: child.size,
+                is_dir: child.is_dir(),
+            });
+        }
+        cur = child.next_sibling;
+    }
+
+    Ok(NodeDetails {
+        id: node_id,
+        name: index.node_name(node_id).to_string(),
+        path: path.to_string_lossy().into_owned(),
+        size: node.size,
+        root_size: index.root_size(),
+        files: node.files,
+        modified: node.modified,
+        is_dir: node.is_dir(),
+        category: node.category,
+        safety: assess.level as u8,
+        safety_label: assess.label.to_string(),
+        safety_reason: assess.reason,
+        steam_appid: assess.steam_appid,
+        steam_name: assess.steam_name,
+        top_children,
+    })
+}
+
+/// Suma el espacio por categoría de los hijos directos de `node_id` para la barra superior.
+#[tauri::command]
+#[specta::specta]
+pub fn get_category_breakdown(
+    node_id: u32,
+    state: State<'_, AppState>,
+) -> Result<Vec<CategoryShare>, String> {
+    let guard = state.index.read();
+    let index = guard
+        .as_ref()
+        .ok_or_else(|| "No hay ningún escaneo activo".to_string())?;
+    let parent = index
+        .nodes
+        .get(node_id as usize)
+        .ok_or_else(|| format!("Nodo no encontrado: {node_id}"))?;
+
+    let mut buckets = [0u64; 11];
+    let mut cur = parent.first_child;
+    while cur != NONE_NODE {
+        let child = &index.nodes[cur as usize];
+        if !child.deleted && child.size > 0 {
+            let cat = (child.category as usize).min(10);
+            buckets[cat] = buckets[cat].saturating_add(child.size);
+        }
+        cur = child.next_sibling;
+    }
+
+    let mut shares: Vec<CategoryShare> = buckets
+        .into_iter()
+        .enumerate()
+        .filter(|(_, bytes)| *bytes > 0)
+        .map(|(cat, bytes)| CategoryShare {
+            category: cat as u8,
+            bytes,
+        })
+        .collect();
+
+    shares.sort_by_key(|a| std::cmp::Reverse(a.bytes));
+    Ok(shares)
+}
+
+/// Abre el Explorador de Windows seleccionando el archivo o carpeta (solo lectura).
+#[tauri::command]
+#[specta::specta]
+pub fn reveal_in_explorer(node_id: u32, state: State<'_, AppState>) -> Result<(), String> {
+    let path = {
+        let guard = state.index.read();
+        let index = guard
+            .as_ref()
+            .ok_or_else(|| "No hay ningún escaneo activo".to_string())?;
+        if index.nodes.get(node_id as usize).is_none() {
+            return Err(format!("Nodo no encontrado: {node_id}"));
+        }
+        index.node_path(node_id)
+    };
+
+    #[cfg(windows)]
+    {
+        let arg = format!("/select,{}", path.to_string_lossy());
+        Command::new("explorer.exe")
+            .arg(arg)
+            .spawn()
+            .map_err(|e| format!("No se pudo abrir el Explorador: {e}"))?;
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+    }
+
+    Ok(())
+}
+
+/// Abre el diálogo de desinstalación oficial de Steam para un `appid` numérico.
+#[tauri::command]
+#[specta::specta]
+pub fn open_steam_uninstall(appid: String) -> Result<(), String> {
+    let trimmed = appid.trim();
+    if trimmed.is_empty() || !trimmed.chars().all(|c| c.is_ascii_digit()) {
+        return Err("AppID de Steam no válido".to_string());
+    }
+
+    let url = format!("steam://uninstall/{trimmed}");
+    #[cfg(windows)]
+    {
+        Command::new("cmd")
+            .args(["/C", "start", "", &url])
+            .spawn()
+            .map_err(|e| format!("No se pudo abrir Steam: {e}"))?;
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = url;
+    }
+
+    Ok(())
 }
