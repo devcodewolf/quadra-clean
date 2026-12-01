@@ -539,6 +539,83 @@ impl ScanIndex {
             items,
         }
     }
+
+    /// Marca `node_id` y todos sus descendientes como borrados y resta su tamaño y conteo
+    /// de archivos en todos sus ancestros, sin necesidad de reescanear el disco.
+    pub fn mark_deleted(&mut self, node_id: u32) -> u64 {
+        if node_id == 0 {
+            return 0;
+        }
+        let Some(target) = self.nodes.get(node_id as usize) else {
+            return 0;
+        };
+        if target.deleted {
+            return 0;
+        }
+
+        let freed_bytes = target.size;
+        let freed_files = target.files;
+        let parent_start = target.parent;
+
+        // Marcar el subárbol como borrado de forma iterativa y contar carpetas eliminadas.
+        let mut stack = vec![node_id];
+        let mut removed_dirs: u32 = 0;
+        while let Some(cur) = stack.pop() {
+            if self.nodes[cur as usize].deleted {
+                continue;
+            }
+            self.nodes[cur as usize].deleted = true;
+            if self.nodes[cur as usize].is_dir() {
+                removed_dirs = removed_dirs.saturating_add(1);
+                let mut child = self.nodes[cur as usize].first_child;
+                while child != NONE_NODE {
+                    stack.push(child);
+                    child = self.nodes[child as usize].next_sibling;
+                }
+            }
+        }
+
+        self.total_files = self.total_files.saturating_sub(freed_files);
+        self.total_dirs = self.total_dirs.saturating_sub(removed_dirs);
+
+        // Restar tamaño y archivos a lo largo de la cadena de ancestros y mantener orden.
+        let mut cur_parent = parent_start;
+        let mut scratch: Vec<u32> = Vec::new();
+        while cur_parent != NONE_NODE {
+            let p = &mut self.nodes[cur_parent as usize];
+            p.size = p.size.saturating_sub(freed_bytes);
+            p.files = p.files.saturating_sub(freed_files);
+
+            // Reordenar hijos activos del ancestro para que árbol y mapa sigan ordenados.
+            let first = p.first_child;
+            if first != NONE_NODE && self.nodes[first as usize].next_sibling != NONE_NODE {
+                scratch.clear();
+                let mut c = first;
+                while c != NONE_NODE {
+                    scratch.push(c);
+                    c = self.nodes[c as usize].next_sibling;
+                }
+                scratch.sort_unstable_by(|&a, &b| {
+                    let na = &self.nodes[a as usize];
+                    let nb = &self.nodes[b as usize];
+                    na.deleted
+                        .cmp(&nb.deleted)
+                        .then_with(|| nb.size.cmp(&na.size))
+                });
+                self.nodes[cur_parent as usize].first_child = scratch[0];
+                for pair in scratch.windows(2) {
+                    self.nodes[pair[0] as usize].next_sibling = pair[1];
+                }
+                if let Some(&last) = scratch.last() {
+                    self.nodes[last as usize].next_sibling = NONE_NODE;
+                }
+            }
+
+            cur_parent = self.nodes[cur_parent as usize].parent;
+        }
+
+        freed_bytes
+    }
 }
 
 #[cfg(test)]

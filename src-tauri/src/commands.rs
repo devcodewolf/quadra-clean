@@ -8,6 +8,7 @@ use specta::Type;
 use tauri::ipc::Channel;
 use tauri::State;
 
+use crate::delete::{self, DeleteMode, DeleteSummary};
 use crate::drives::{self, DriveInfo};
 use crate::index::{
     BreadcrumbItem, ChildrenPage, SearchQuery, SearchResponse, SortBy, SortDir, NONE_NODE,
@@ -362,4 +363,33 @@ pub async fn search(
     })
     .await
     .map_err(|e| format!("Error al ejecutar la búsqueda: {e}"))?
+}
+
+/// Borra los elementos seleccionados (papelera por defecto o definitivo) tras validar
+/// todas las protecciones de seguridad en Rust, actualizando los totales en memoria.
+#[tauri::command]
+#[specta::specta]
+pub async fn delete_items(
+    node_ids: Vec<u32>,
+    mode: DeleteMode,
+    state: State<'_, AppState>,
+) -> Result<DeleteSummary, String> {
+    let index_arc = Arc::clone(&state.index);
+    let steam_arc = Arc::clone(&state.steam);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut index_guard = index_arc.write();
+        let index = index_guard
+            .as_mut()
+            .ok_or_else(|| "No hay ningún escaneo activo".to_string())?;
+        let steam_guard = steam_arc.read();
+        Ok(delete::delete_items_in_index(
+            index,
+            &steam_guard,
+            &node_ids,
+            mode,
+        ))
+    })
+    .await
+    .map_err(|e| format!("Error al ejecutar el borrado: {e}"))?
 }

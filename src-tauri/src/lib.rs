@@ -1,4 +1,5 @@
 mod commands;
+pub mod delete;
 mod drives;
 pub mod index;
 pub mod layout;
@@ -37,6 +38,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
         commands::reveal_in_explorer,
         commands::open_steam_uninstall,
         commands::search,
+        commands::delete_items,
     ])
 }
 

@@ -27,6 +27,11 @@ export const commands = {
 	openSteamUninstall: (appid: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_steam_uninstall", { appid }, options),
 	/**  Busca archivos y carpetas en el índice en un hilo aparte para no bloquear la interfaz. */
 	search: (query: SearchQuery_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<SearchResponse>("search", { query }, options),
+	/**
+	 *  Borra los elementos seleccionados (papelera por defecto o definitivo) tras validar
+	 *  todas las protecciones de seguridad en Rust, actualizando los totales en memoria.
+	 */
+	deleteItems: (nodeIds: number[], mode: DeleteMode, options?: InvokeOptions) => __TAURI_INVOKE<DeleteSummary_Serialize>("delete_items", { nodeIds, mode }, options),
 };
 
 /* Types */
@@ -62,6 +67,51 @@ export type ChildrenPage = {
 	parentSize: number,
 	totalCount: number,
 	items: ChildNode[],
+};
+
+/**  Resultado individual por cada elemento intentado borrar. */
+export type DeleteItemResult = DeleteItemResult_Serialize | DeleteItemResult_Deserialize;
+
+/**  Resultado individual por cada elemento intentado borrar. */
+export type DeleteItemResult_Deserialize = {
+	nodeId: number,
+	name: string,
+	path: string,
+	ok: boolean,
+	freedBytes: number,
+	error?: string | null,
+};
+
+/**  Resultado individual por cada elemento intentado borrar. */
+export type DeleteItemResult_Serialize = {
+	nodeId: number,
+	name: string,
+	path: string,
+	ok: boolean,
+	freedBytes: number,
+	error: string | null,
+};
+
+/**  Modo de borrado elegido por el usuario (Papelera por defecto). */
+export type DeleteMode = "trash" | "permanent";
+
+/**  Resumen completo tras ejecutar `delete_items`. */
+export type DeleteSummary = DeleteSummary_Serialize | DeleteSummary_Deserialize;
+
+/**  Resumen completo tras ejecutar `delete_items`. */
+export type DeleteSummary_Deserialize = {
+	deletedCount: number,
+	failedCount: number,
+	totalFreedBytes: number,
+	results: DeleteItemResult_Deserialize[],
+};
+
+/**  Resumen completo tras ejecutar `delete_items`. */
+export type DeleteSummary_Serialize = {
+	deletedCount: number,
+	failedCount: number,
+	totalFreedBytes: number,
+	results: DeleteItemResult_Serialize[],
 };
 
 /**  Información básica de una unidad montada en el sistema. */
