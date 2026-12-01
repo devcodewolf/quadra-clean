@@ -32,7 +32,7 @@ Carpetas clave: `src/components`, `src/stores`, `src-tauri/src/{scan,index,rules
 | 1 UI con datos de ejemplo | completada | fase-1 | TitleBar sin marco, vue-router, Pinia, tema sistema/oscuro/crema y 3 vistas con mocks |
 | 2 Unidades | completada | fase-2 | `drives.rs` (sysinfo 0.40), `tauri-specta` -> `bindings.ts`, Inicio real + `plugin-dialog` |
 | 3 Escáner e índice | completada | fase-3 | Índice 40 B/nodo (`lasso`), escáner paralelo `rayon` + `read_dir`, progreso/cancelación y RAM real |
-| 4 Árbol | pendiente | | |
+| 4 Árbol | en validación | | `get_children` paginado, `TreeView` virtualizado (`@tanstack/vue-virtual`), breadcrumb y teclado |
 | 5 Mapa | pendiente | | |
 | 6 Detalles y seguridad | pendiente | | |
 | 7 Búsqueda | pendiente | | |

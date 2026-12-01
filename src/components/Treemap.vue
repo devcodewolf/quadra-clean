@@ -7,7 +7,7 @@ const scanStore = useScanStore();
 
 function tileRing(id: string): string {
   if (scanStore.selectedItemId !== id) return "";
-  return "ring-2 ring-inset ring-foreground outline outline-2 -outline-offset-4 outline-background";
+  return "ring-[3px] ring-inset ring-foreground outline outline-2 -outline-offset-[5px] outline-background brightness-105";
 }
 </script>
 

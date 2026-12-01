@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
-import { RouterLink } from "vue-router";
+import { computed, onMounted, onUnmounted } from "vue";
+import { RouterLink, useRouter } from "vue-router";
 import {
   ArrowLeft,
   ArrowUp,
+  ChevronRight,
   Columns2,
   HardDrive,
   LayoutGrid,
@@ -24,13 +25,39 @@ import { useUiStore, type ViewMode } from "@/stores/ui";
 import { CATEGORY_META } from "@/lib/colors";
 import { formatBytes } from "@/lib/format";
 
+const router = useRouter();
 const scanStore = useScanStore();
 const uiStore = useUiStore();
+
+const currentHeading = computed(() => {
+  if (scanStore.breadcrumbs.length === 0) return scanStore.targetPath;
+  return scanStore.breadcrumbs[scanStore.breadcrumbs.length - 1].name;
+});
+
+async function handleBack(): Promise<void> {
+  if (scanStore.canGoBack) {
+    await scanStore.goBack();
+    return;
+  }
+  await router.push("/");
+}
+
+function handleGlobalKeydown(event: KeyboardEvent): void {
+  if (event.altKey && event.key === "ArrowLeft") {
+    event.preventDefault();
+    void handleBack();
+  }
+}
 
 onMounted(() => {
   if (scanStore.drives.length === 0) {
     void scanStore.loadDrives();
   }
+  window.addEventListener("keydown", handleGlobalKeydown);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("keydown", handleGlobalKeydown);
 });
 
 const viewOptions: Array<{ id: ViewMode; label: string }> = [
@@ -50,24 +77,56 @@ function drivePercent(used: number, total: number): number {
     <!-- Toolbar -->
     <div class="shrink-0 flex flex-wrap items-center gap-3 px-4 py-2.5 border-b border-border bg-background">
       <div class="flex gap-1">
-        <RouterLink
-          to="/"
+        <button
+          type="button"
           aria-label="Atrás"
-          class="size-9 rounded-md inline-flex items-center justify-center text-text-secondary hover:bg-accent hover:text-foreground transition-colors duration-150"
+          title="Atrás (Alt + ←)"
+          class="size-9 rounded-md inline-flex items-center justify-center text-text-secondary hover:bg-accent hover:text-foreground transition-colors duration-150 cursor-pointer"
+          @click="handleBack"
         >
           <ArrowLeft class="size-4" :stroke-width="1.5" />
-        </RouterLink>
+        </button>
         <button
           type="button"
           aria-label="Subir un nivel"
-          class="size-9 rounded-md inline-flex items-center justify-center text-text-secondary hover:bg-accent hover:text-foreground transition-colors duration-150 cursor-pointer"
+          title="Subir un nivel (Retroceso)"
+          :disabled="!scanStore.canGoUp"
+          class="size-9 rounded-md inline-flex items-center justify-center text-text-secondary hover:bg-accent hover:text-foreground transition-colors duration-150 cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+          @click="scanStore.goUp()"
         >
           <ArrowUp class="size-4" :stroke-width="1.5" />
         </button>
       </div>
 
-      <nav aria-label="Ruta" class="flex items-center gap-1.5 text-[13px] text-muted-foreground min-w-0">
+      <nav
+        aria-label="Ruta"
+        class="flex items-center gap-1 text-[13px] text-muted-foreground min-w-0 max-w-[440px] overflow-x-auto"
+      >
+        <template v-if="scanStore.breadcrumbs.length > 0">
+          <template v-for="(crumb, idx) in scanStore.breadcrumbs" :key="crumb.id">
+            <ChevronRight
+              v-if="idx > 0"
+              class="size-3.5 shrink-0 text-muted-foreground/70"
+              :stroke-width="1.5"
+            />
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md num text-xs transition-colors duration-150 shrink-0 cursor-pointer"
+              :class="
+                idx === scanStore.breadcrumbs.length - 1
+                  ? 'bg-surface-2 text-foreground font-medium'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+              "
+              @click="scanStore.enterNode(crumb.id)"
+            >
+              <HardDrive v-if="idx === 0" class="size-3.5 shrink-0" :stroke-width="1.5" />
+              <span class="max-w-[160px] truncate">{{ crumb.name }}</span>
+            </button>
+          </template>
+        </template>
+
         <RouterLink
+          v-else
           to="/"
           class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-surface-2 text-foreground num text-xs hover:bg-accent transition-colors duration-150 truncate max-w-[260px]"
         >
@@ -216,7 +275,7 @@ function drivePercent(used: number, total: number): number {
                 {{ scanStore.scanStats ? "Escaneo real completado" : "Vista previa con datos de ejemplo" }}
               </span>
               <h1 class="font-display text-[26px] font-semibold leading-8 tracking-[-0.02em] text-foreground break-all">
-                {{ scanStore.targetPath }}
+                {{ currentHeading }}
                 <span class="text-muted-foreground font-medium text-xl">
                   <template v-if="scanStore.scanStats">
                     {{ formatBytes(scanStore.scanStats.totalBytes) }} indexados
