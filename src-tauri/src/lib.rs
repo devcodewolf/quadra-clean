@@ -1,6 +1,7 @@
 mod commands;
 mod drives;
 pub mod index;
+pub mod scan;
 
 use specta_typescript::Typescript;
 use tauri_specta::{collect_commands, Builder};
