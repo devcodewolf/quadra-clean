@@ -1,6 +1,13 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
-import { commands, type DriveInfo } from "@/lib/bindings";
+import { Channel } from "@tauri-apps/api/core";
+import {
+  commands,
+  type DriveInfo,
+  type ScanEvent,
+  type ScanProgress,
+  type ScanStats,
+} from "@/lib/bindings";
 import { bytesToGb } from "@/lib/format";
 import {
   MOCK_CATEGORY_SHARES,
@@ -11,6 +18,8 @@ import {
   MOCK_TREE_ROWS,
   type MockScanItem,
 } from "@/mocks/scanData";
+
+export type ScanStatus = "idle" | "scanning" | "finished" | "cancelled" | "error";
 
 const GIB = 1024 ** 3;
 
@@ -41,6 +50,11 @@ export const useScanStore = defineStore("scan", () => {
   const selectedItemId = ref<string>("nm");
   const searchQuery = ref<string>("");
   const lastScannedPath = ref<string | null>(null);
+
+  const scanStatus = ref<ScanStatus>("idle");
+  const scanProgress = ref<ScanProgress | null>(null);
+  const scanStats = ref<ScanStats | null>(null);
+  const scanError = ref<string | null>(null);
 
   const activeDrive = computed<DriveInfo>(() => {
     const found = drives.value.find((d) => d.letter === activeDriveLetter.value);
@@ -98,6 +112,81 @@ export const useScanStore = defineStore("scan", () => {
     }
   }
 
+  function syncActiveDriveFromPath(path: string): void {
+    const match = path.match(/^([A-Za-z]:)/);
+    if (!match) return;
+    const letter = match[1].toUpperCase();
+    if (drives.value.some((d) => d.letter === letter)) {
+      activeDriveLetter.value = letter;
+    }
+  }
+
+  async function startScan(path?: string): Promise<void> {
+    const nextPath = (path ?? targetPath.value).trim();
+    if (!nextPath) return;
+
+    targetPath.value = nextPath;
+    lastScannedPath.value = nextPath;
+    syncActiveDriveFromPath(nextPath);
+
+    scanStatus.value = "scanning";
+    scanProgress.value = {
+      files: 0,
+      dirs: 0,
+      bytes: 0,
+      inaccessibleFolders: 0,
+      currentPath: nextPath,
+      elapsedMs: 0,
+    };
+    scanError.value = null;
+
+    if (!isTauriEnv()) {
+      scanStatus.value = "finished";
+      return;
+    }
+
+    const channel = new Channel<ScanEvent>();
+    channel.onmessage = (msg) => {
+      if (msg.event === "progress") {
+        scanProgress.value = msg.data;
+        return;
+      }
+      if (msg.event === "finished") {
+        scanStats.value = msg.data;
+        scanStatus.value = "finished";
+        return;
+      }
+      if (msg.event === "cancelled") {
+        scanStatus.value = "cancelled";
+        return;
+      }
+      if (msg.event === "error") {
+        scanError.value = msg.data.message;
+        scanStatus.value = "error";
+      }
+    };
+
+    try {
+      await commands.startScan(nextPath, channel);
+    } catch (err) {
+      scanError.value =
+        err instanceof Error ? err.message : String(err);
+      scanStatus.value = "error";
+    }
+  }
+
+  async function cancelScan(): Promise<void> {
+    if (!isTauriEnv()) {
+      scanStatus.value = "cancelled";
+      return;
+    }
+    try {
+      await commands.cancelScan();
+    } catch {
+      // Ignorar si ya terminó
+    }
+  }
+
   function selectItem(id: string): void {
     if (!MOCK_ITEMS[id]) return;
     selectedItemId.value = id;
@@ -116,14 +205,7 @@ export const useScanStore = defineStore("scan", () => {
     if (!trimmed) return;
     targetPath.value = trimmed;
     lastScannedPath.value = trimmed;
-
-    const match = trimmed.match(/^([A-Za-z]:)/);
-    if (match) {
-      const letter = match[1].toUpperCase();
-      if (drives.value.some((d) => d.letter === letter)) {
-        activeDriveLetter.value = letter;
-      }
-    }
+    syncActiveDriveFromPath(trimmed);
   }
 
   return {
@@ -139,12 +221,18 @@ export const useScanStore = defineStore("scan", () => {
     selectedItem,
     searchQuery,
     lastScannedPath,
+    scanStatus,
+    scanProgress,
+    scanStats,
+    scanError,
     suggestions,
     suggestionsTotalGb,
     filteredTreeRows,
     categoryShares: MOCK_CATEGORY_SHARES,
     stats: MOCK_SCAN_STATS,
     loadDrives,
+    startScan,
+    cancelScan,
     selectItem,
     selectDrive,
     selectCustomFolder,

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import { Check, Trash2 } from "@lucide/vue";
+import { Check, Loader2, ShieldAlert, Trash2 } from "@lucide/vue";
 import { useScanStore } from "@/stores/scan";
 import { useBasketStore } from "@/stores/basket";
-import { formatCount, formatGb } from "@/lib/format";
+import { formatCount, formatDuration, formatGb } from "@/lib/format";
 
 const scanStore = useScanStore();
 const basketStore = useBasketStore();
@@ -13,6 +13,37 @@ const basketCountLabel = computed(() => {
   const count = basketStore.checkedCount;
   return count === 1 ? "1 elemento" : `${count} elementos`;
 });
+
+const displayFiles = computed(() => {
+  if (scanStore.scanStatus === "scanning" && scanStore.scanProgress) {
+    return scanStore.scanProgress.files;
+  }
+  return scanStore.scanStats?.files ?? scanStore.stats.files;
+});
+
+const displayDirs = computed(() => {
+  if (scanStore.scanStatus === "scanning" && scanStore.scanProgress) {
+    return scanStore.scanProgress.dirs;
+  }
+  return scanStore.scanStats?.dirs ?? scanStore.stats.folders;
+});
+
+const displayDuration = computed(() => {
+  if (scanStore.scanStatus === "scanning" && scanStore.scanProgress) {
+    return formatDuration(scanStore.scanProgress.elapsedMs);
+  }
+  if (scanStore.scanStats) {
+    return formatDuration(scanStore.scanStats.durationMs);
+  }
+  return scanStore.stats.durationLabel;
+});
+
+const inaccessibleCount = computed(() => {
+  if (scanStore.scanStatus === "scanning" && scanStore.scanProgress) {
+    return scanStore.scanProgress.inaccessibleFolders;
+  }
+  return scanStore.scanStats?.inaccessibleFolders ?? 0;
+});
 </script>
 
 <template>
@@ -20,13 +51,29 @@ const basketCountLabel = computed(() => {
     class="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-t border-border bg-titlebar"
   >
     <div class="flex flex-wrap items-center gap-4 text-xs num text-muted-foreground">
-      <span class="inline-flex items-center gap-1.5 text-safe">
-        <Check class="size-3.5" :stroke-width="2" />
-        Escaneo completo · {{ scanStore.stats.durationLabel }}
+      <span
+        v-if="scanStore.scanStatus === 'scanning'"
+        class="inline-flex items-center gap-1.5 text-primary"
+      >
+        <Loader2 class="size-3.5 animate-spin" :stroke-width="2" />
+        Escaneando… {{ displayDuration }}
       </span>
-      <span>{{ formatCount(scanStore.stats.files) }} archivos</span>
-      <span>{{ formatCount(scanStore.stats.folders) }} carpetas</span>
-      <span class="hidden sm:inline">RAM {{ scanStore.stats.ramLabel }}</span>
+      <span v-else class="inline-flex items-center gap-1.5 text-safe">
+        <Check class="size-3.5" :stroke-width="2" />
+        Escaneo completo · {{ displayDuration }}
+      </span>
+
+      <span>{{ formatCount(displayFiles) }} archivos</span>
+      <span>{{ formatCount(displayDirs) }} carpetas</span>
+
+      <span
+        v-if="inaccessibleCount > 0"
+        class="inline-flex items-center gap-1 text-care"
+        title="Carpetas sin permiso de lectura omitidas durante el escaneo"
+      >
+        <ShieldAlert class="size-3.5" :stroke-width="1.6" />
+        {{ formatCount(inaccessibleCount) }} sin acceso
+      </span>
     </div>
 
     <div class="flex items-center gap-3.5">

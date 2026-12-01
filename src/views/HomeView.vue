@@ -15,6 +15,7 @@ onMounted(() => {
 
 function scanDrive(letter: string): void {
   scanStore.selectDrive(letter);
+  void scanStore.startScan();
   router.push("/scan");
 }
 
@@ -37,6 +38,7 @@ async function chooseFolder(): Promise<void> {
 
   if (typeof selected === "string" && selected.length > 0) {
     scanStore.selectCustomFolder(selected);
+    void scanStore.startScan(selected);
     router.push("/scan");
   }
 }

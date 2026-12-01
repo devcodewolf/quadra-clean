@@ -17,6 +17,7 @@ import DetailsPanel from "@/components/DetailsPanel.vue";
 import Treemap from "@/components/Treemap.vue";
 import TreeView from "@/components/TreeView.vue";
 import SafetyBadge from "@/components/SafetyBadge.vue";
+import ScanProgressPanel from "@/components/ScanProgressPanel.vue";
 import StatusBar from "@/components/StatusBar.vue";
 import { useScanStore } from "@/stores/scan";
 import { useUiStore, type ViewMode } from "@/stores/ui";
@@ -128,9 +129,15 @@ function drivePercent(used: number, total: number): number {
 
       <button
         type="button"
-        class="h-9 px-3 rounded-lg bg-card text-text-secondary border border-border text-[13px] inline-flex items-center gap-1.5 hover:bg-accent hover:text-foreground transition-colors duration-150 cursor-pointer"
+        :disabled="scanStore.scanStatus === 'scanning'"
+        class="h-9 px-3 rounded-lg bg-card text-text-secondary border border-border text-[13px] inline-flex items-center gap-1.5 hover:bg-accent hover:text-foreground transition-colors duration-150 cursor-pointer disabled:opacity-50"
+        @click="scanStore.startScan()"
       >
-        <RefreshCw class="size-3.5" :stroke-width="1.5" />
+        <RefreshCw
+          class="size-3.5"
+          :class="{ 'animate-spin': scanStore.scanStatus === 'scanning' }"
+          :stroke-width="1.5"
+        />
         Reescanear
       </button>
     </div>
@@ -156,7 +163,7 @@ function drivePercent(used: number, total: number): number {
                 ? 'bg-surface-2 border-primary'
                 : 'bg-card border-border hover:border-border-strong'
             "
-            @click="scanStore.selectDrive(drive.letter)"
+            @click="() => { scanStore.selectDrive(drive.letter); void scanStore.startScan(drive.mountPoint); }"
           >
             <div class="flex justify-between items-baseline gap-2">
               <span
@@ -194,80 +201,95 @@ function drivePercent(used: number, total: number): number {
 
       <!-- Center panel -->
       <main class="flex-1 min-w-0 p-4 lg:p-5 flex flex-col gap-3.5 overflow-y-auto overflow-x-hidden">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-          <div class="flex flex-col gap-0.5">
-            <span class="text-xs text-muted-foreground">
-              Disco local · escaneado hace un momento
-            </span>
-            <h1 class="font-display text-[26px] font-semibold leading-8 tracking-[-0.02em] text-foreground break-all">
-              {{ scanStore.targetPath }}
-              <span class="text-muted-foreground font-medium text-xl">
-                {{ formatBytes(scanStore.activeDrive.usedBytes) }} usados de {{ formatBytes(scanStore.activeDrive.totalBytes) }}
+        <ScanProgressPanel
+          v-if="
+            scanStore.scanStatus === 'scanning' ||
+            scanStore.scanStatus === 'cancelled' ||
+            scanStore.scanStatus === 'error'
+          "
+        />
+
+        <template v-else>
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div class="flex flex-col gap-0.5">
+              <span class="text-xs text-muted-foreground">
+                {{ scanStore.scanStats ? "Escaneo real completado" : "Vista previa con datos de ejemplo" }}
               </span>
-            </h1>
+              <h1 class="font-display text-[26px] font-semibold leading-8 tracking-[-0.02em] text-foreground break-all">
+                {{ scanStore.targetPath }}
+                <span class="text-muted-foreground font-medium text-xl">
+                  <template v-if="scanStore.scanStats">
+                    {{ formatBytes(scanStore.scanStats.totalBytes) }} indexados
+                  </template>
+                  <template v-else>
+                    {{ formatBytes(scanStore.activeDrive.usedBytes) }} usados de {{ formatBytes(scanStore.activeDrive.totalBytes) }}
+                  </template>
+                </span>
+              </h1>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-text-secondary">
+              <span class="text-muted-foreground">¿Se puede borrar?</span>
+              <span class="inline-flex items-center gap-1.5">
+                <SafetyBadge variant="dot" level="safe" />
+                Sí
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <SafetyBadge variant="dot" level="care" />
+                Con cuidado
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <SafetyBadge variant="dot" level="danger" />
+                No
+              </span>
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-text-secondary">
-            <span class="text-muted-foreground">¿Se puede borrar?</span>
-            <span class="inline-flex items-center gap-1.5">
-              <SafetyBadge variant="dot" level="safe" />
-              Sí
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <SafetyBadge variant="dot" level="care" />
-              Con cuidado
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <SafetyBadge variant="dot" level="danger" />
-              No
-            </span>
-          </div>
-        </div>
-
-        <!-- Category distribution bar -->
-        <div class="flex flex-col gap-2">
-          <div
-            role="img"
-            aria-label="Uso del disco por tipo"
-            class="flex gap-0.5 h-2.5 rounded-md overflow-hidden bg-surface-2"
-          >
+          <!-- Category distribution bar -->
+          <div class="flex flex-col gap-2">
             <div
-              v-for="share in scanStore.categoryShares"
-              :key="share.label"
-              :class="CATEGORY_META[share.category].bgClass"
-              :style="{ width: `${share.percent}%` }"
-            />
-          </div>
-
-          <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-text-secondary">
-            <span
-              v-for="share in scanStore.categoryShares"
-              :key="share.label"
-              class="inline-flex items-center gap-1.5"
+              role="img"
+              aria-label="Uso del disco por tipo"
+              class="flex gap-0.5 h-2.5 rounded-md overflow-hidden bg-surface-2"
             >
-              <span
-                class="size-2 rounded-[2px] shrink-0"
+              <div
+                v-for="share in scanStore.categoryShares"
+                :key="share.label"
                 :class="CATEGORY_META[share.category].bgClass"
+                :style="{ width: `${share.percent}%` }"
               />
-              {{ share.label }}
-              <span class="num text-muted-foreground">{{ share.sizeGb }} GB</span>
-            </span>
-          </div>
-        </div>
+            </div>
 
-        <!-- Active visualization -->
-        <Treemap v-if="uiStore.activeView === 'map'" />
-
-        <TreeView v-else-if="uiStore.activeView === 'tree'" />
-
-        <div v-else class="flex flex-col xl:flex-row gap-3 items-stretch">
-          <div class="w-full xl:w-[240px] 2xl:w-[290px] shrink-0">
-            <TreeView compact />
+            <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-text-secondary">
+              <span
+                v-for="share in scanStore.categoryShares"
+                :key="share.label"
+                class="inline-flex items-center gap-1.5"
+              >
+                <span
+                  class="size-2 rounded-[2px] shrink-0"
+                  :class="CATEGORY_META[share.category].bgClass"
+                />
+                {{ share.label }}
+                <span class="num text-muted-foreground">{{ share.sizeGb }} GB</span>
+              </span>
+            </div>
           </div>
-          <div class="flex-1 min-w-0">
-            <Treemap />
+
+          <!-- Active visualization -->
+          <Treemap v-if="uiStore.activeView === 'map'" />
+
+          <TreeView v-else-if="uiStore.activeView === 'tree'" />
+
+          <div v-else class="flex flex-col xl:flex-row gap-3 items-stretch">
+            <div class="w-full xl:w-[240px] 2xl:w-[290px] shrink-0">
+              <TreeView compact />
+            </div>
+            <div class="flex-1 min-w-0">
+              <Treemap />
+            </div>
           </div>
-        </div>
+        </template>
       </main>
 
       <!-- Right details panel -->

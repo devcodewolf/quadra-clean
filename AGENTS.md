@@ -31,7 +31,7 @@ Carpetas clave: `src/components`, `src/stores`, `src-tauri/src/{scan,index,rules
 | 0 Esqueleto | completada | fase-0 | Tauri 2 + Vue 3 + Tailwind 4 + shadcn-vue + @fontsource + TS strict |
 | 1 UI con datos de ejemplo | completada | fase-1 | TitleBar sin marco, vue-router, Pinia, tema sistema/oscuro/crema y 3 vistas con mocks |
 | 2 Unidades | completada | fase-2 | `drives.rs` (sysinfo 0.40), `tauri-specta` -> `bindings.ts`, Inicio real + `plugin-dialog` |
-| 3 Escáner e índice | pendiente | | |
+| 3 Escáner e índice | en validación | | Pasos 3.1–3.4 listos (`index/`, `scan/` con `jwalk` + `lasso`, progreso/cancelación); falta 3.5 (medir C:\) |
 | 4 Árbol | pendiente | | |
 | 5 Mapa | pendiente | | |
 | 6 Detalles y seguridad | pendiente | | |
