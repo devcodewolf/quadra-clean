@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Quadra — vista principal</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0E13}
+a{color:#7DD3FC}a:hover{color:#BAE6FD}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ib{appearance:none;border:0;background:transparent;color:#B7C0CC;font:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.ib:hover{background:#1A2029;color:#F2F5F9}
+.row:hover{background:#161B23 !important}
+.card:hover{border-color:#334050 !important}
+.ds{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;box-shadow:0 0 0 2px #0B0E13}
+.ok{background:#7EE0B5}.mid{background:#F2C46D}.no{background:#F28B82}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0B0E13; color: #E6EAF0; font-family: Inter, system-ui, sans-serif; font-size: 14px; display: flex; flex-direction: column">
+
+  <header style="height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 0 0 16px; border-bottom: 1px solid #1E2530; background: #0E1218">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="11" height="18" rx="2.5" fill="{{accent}}"></rect><rect x="13.5" y="1" width="5.5" height="9" rx="2" fill="#B49CFF"></rect><rect x="13.5" y="11.5" width="5.5" height="7.5" rx="2" fill="#F29E6D"></rect></svg>
+      <span style="font-family: 'Space Grotesk', Inter, sans-serif; font-weight: 600; font-size: 15px; letter-spacing: -0.01em">Quadra</span>
+    </div>
+    <div style="flex: 1"></div>
+    <button class="ib" aria-label="Minimizar" style="width: 46px; height: 44px"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10" stroke="currentColor" stroke-width="1.2"></path></svg></button>
+    <button class="ib" aria-label="Maximizar" style="width: 46px; height: 44px"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.2"></rect></svg></button>
+    <button class="ib" aria-label="Cerrar" style="width: 46px; height: 44px"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.2"></path></svg></button>
+  </header>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #1E2530">
+    <div style="display: flex; gap: 4px">
+      <button class="ib" aria-label="Atrás" style="width: 36px; height: 36px; border-radius: 8px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+      <button class="ib" aria-label="Subir un nivel" style="width: 36px; height: 36px; border-radius: 8px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+    </div>
+    <nav aria-label="Ruta" style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #8C96A5">
+      <a href="Home.dc.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background: #161B23; color: #E6EAF0; text-decoration: none; font-family: 'JetBrains Mono', monospace; font-size: 12px">
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"></rect><circle cx="11.5" cy="8" r="1" fill="currentColor"></circle></svg>C:\</a>
+      <span>Disco completo</span>
+    </nav>
+    <label style="flex: 1 1 240px; max-width: 420px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 10px; background: #12161D; border: 1px solid #232A35; color: #8C96A5">
+      <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
+      <span class="sr">Buscar</span>
+      <input type="search" placeholder="Buscar archivos, carpetas o extensiones (.mp4, .zip…)" style="flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: #E6EAF0; font: inherit; font-size: 13px">
+      <kbd style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8C96A5; border: 1px solid #2A3240; border-radius: 5px; padding: 1px 5px">Ctrl K</kbd>
+    </label>
+    <div style="flex: 1"></div>
+    <div role="group" aria-label="Tipo de vista" style="display: flex; padding: 3px; gap: 2px; border-radius: 10px; background: #12161D; border: 1px solid #232A35">
+      <button onClick="{{setMap}}" aria-pressed="{{pMap}}" style="appearance: none; border: 0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 7px; background: {{segMap.bg}}; color: {{segMap.fg}}">
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"></rect><rect x="10" y="1.5" width="4.5" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"></rect><rect x="10" y="9" width="4.5" height="5.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"></rect></svg>Mapa</button>
+      <button onClick="{{setTree}}" aria-pressed="{{pTree}}" style="appearance: none; border: 0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 7px; background: {{segTree.bg}}; color: {{segTree.fg}}">
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h5M5 8h5M5 13h5M3.5 3v10h1.5M3.5 8h1.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></path></svg>Árbol</button>
+      <button onClick="{{setBoth}}" aria-pressed="{{pBoth}}" style="appearance: none; border: 0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 7px; background: {{segBoth.bg}}; color: {{segBoth.fg}}">
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"></rect><path d="M6.5 1.5v13" stroke="currentColor" stroke-width="1.4"></path></svg>Ambos</button>
+    </div>
+    <button style="appearance: none; font: inherit; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: 10px; background: #12161D; color: #D5DBE3; border: 1px solid #232A35">
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M4.5 8h7M7 12.5h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>Filtros</button>
+    <button style="appearance: none; font: inherit; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: 10px; background: #12161D; color: #D5DBE3; border: 1px solid #232A35">
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>Reescanear</button>
+  </div>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+
+    <aside style="flex: 1 0 240px; max-width: 100%; box-sizing: border-box; padding: 16px; border-right: 1px solid #1E2530; display: flex; flex-direction: column; gap: 22px; background: #0D1116">
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8C96A5">Unidades</h2>
+        <div style="padding: 12px; border-radius: 12px; background: #141922; border: 1px solid {{accent}}; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 600">Disco local (C:)</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8C96A5">51 %</span></div>
+          <div style="height: 6px; border-radius: 4px; background: #232A35; overflow: hidden"><div style="width: 51%; height: 100%; background: {{accent}}; border-radius: 4px"></div></div>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8C96A5">476 GB de 931 GB · NVMe</span>
+        </div>
+        <div style="padding: 12px; border-radius: 12px; background: #11151C; border: 1px solid #1E2530; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 500; color: #C5CCD6">Datos (D:)</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8C96A5">62 %</span></div>
+          <div style="height: 6px; border-radius: 4px; background: #232A35; overflow: hidden"><div style="width: 62%; height: 100%; background: #6B7686; border-radius: 4px"></div></div>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8C96A5">1,2 TB de 2 TB · sin escanear</span>
+        </div>
+        <a href="Home.dc.html" style="font-size: 13px; text-decoration: none">Cambiar de disco o carpeta</a>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between">
+          <h2 style="margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8C96A5">Limpieza sugerida</h2>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #7EE0B5">45,3 GB</span>
+        </div>
+        <sc-for list="{{sugg}}" as="g" hint-placeholder-count="4">
+          <button class="card" onClick="{{g.pick}}" style="appearance: none; font: inherit; color: inherit; text-align: left; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; border-radius: 12px; background: {{g.bg}}; border: 1px solid {{g.bd}}">
+            <span style="width: 10px; height: 10px; margin-top: 4px; border-radius: 3px; flex: none; background: {{g.color}}"></span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 500; font-size: 13px">{{g.title}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #E6EAF0">{{g.sizeL}}</span></span>
+              <span style="font-size: 12px; color: #8C96A5">{{g.sub}}</span>
+              <sc-if value="{{g.inB}}" hint-placeholder-val="{{ false }}">
+                <span style="display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11px; color: #7EE0B5"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>En la cesta</span>
+              </sc-if>
+            </span>
+          </button>
+        </sc-for>
+      </section>
+    </aside>
+
+    <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 12px; color: #8C96A5">Disco local · escaneado hace un momento</span>
+          <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 600; letter-spacing: -0.02em">C:\ <span style="color: #8C96A5; font-weight: 500; font-size: 20px">476 GB usados de 931 GB</span></h1>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12px; color: #B7C0CC"><span style="color: #8C96A5">¿Se puede borrar?</span><span style="display: inline-flex; align-items: center; gap: 6px"><span class="ds ok" aria-hidden="true"></span>Sí</span><span style="display: inline-flex; align-items: center; gap: 6px"><span class="ds mid" aria-hidden="true"></span>Con cuidado</span><span style="display: inline-flex; align-items: center; gap: 6px"><span class="ds no" aria-hidden="true"></span>No</span></div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div role="img" aria-label="Uso del disco por tipo" style="display: flex; gap: 2px; height: 10px; border-radius: 6px; overflow: hidden">
+          <div style="width: 23.9%; background: #6FA8FF"></div><div style="width: 20.2%; background: #B49CFF"></div><div style="width: 14.7%; background: #8A93A3"></div><div style="width: 10.1%; background: #F29E6D"></div><div style="width: 8%; background: #A9C46C"></div><div style="width: 7.1%; background: #4FD1B5"></div><div style="width: 6.1%; background: #E8C35A"></div><div style="width: 3.8%; background: #F27FAE"></div><div style="width: 6.1%; background: #C9CED6"></div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: #B7C0CC">
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #6FA8FF"></span>Aplicaciones <span style="font-family: 'JetBrains Mono', monospace; color: #8C96A5">114 GB</span></span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #B49CFF"></span>Juegos <span style="font-family: 'JetBrains Mono', monospace; color: #8C96A5">96 GB</span></span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #8A93A3"></span>Sistema <span style="font-family: 'JetBrains Mono', monospace; color: #8C96A5">70 GB</span></span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #F29E6D"></span>Vídeo <span style="font-family: 'JetBrains Mono', monospace; color: #8C96A5">48 GB</span></span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #A9C46C"></span>Caché y datos de apps <span style="font-family: 'JetBrains Mono', monospace; color: #8C96A5">38 GB</span></span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #4FD1B5"></span>Desarrollo <span style="font-family: 'JetBrains Mono', monospace; color: #8C96A5">34 GB</span></span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #E8C35A"></span>Descargas <span style="font-family: 'JetBrains Mono', monospace; color: #8C96A5">29 GB</span></span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #F27FAE"></span>Imágenes <span style="font-family: 'JetBrains Mono', monospace; color: #8C96A5">18 GB</span></span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 2px; background: #C9CED6"></span>Documentos y otros <span style="font-family: 'JetBrains Mono', monospace; color: #8C96A5">29 GB</span></span>
+        </div>
+      </div>
+
+      <sc-if value="{{isMap}}" hint-placeholder-val="{{ true }}">
+        <dc-import name="Treemap" ol="{{ol}}" picks="{{picks}}" hint-size="100%,560px"></dc-import>
+      </sc-if>
+
+      <sc-if value="{{isTree}}" hint-placeholder-val="{{ false }}">
+        <div style="border: 1px solid #1E2530; border-radius: 12px; overflow-x: auto; background: #0F1319">
+          <div style="min-width: 760px">
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) 160px 84px 64px 96px 112px; gap: 12px; padding: 10px 14px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: #8C96A5; border-bottom: 1px solid #1E2530">
+              <span>Nombre</span><span>Proporción</span><span style="text-align: right">Tamaño</span><span style="text-align: right">Disco</span><span style="text-align: right">Archivos</span><span>Modificado</span>
+            </div>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+              <button class="row" onClick="{{r.pick}}" style="appearance: none; border: 0; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) 160px 84px 64px 96px 112px; gap: 12px; align-items: center; padding: 7px 14px; background: {{r.bg}}">
+                <span style="display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: {{r.pad}}">
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="flex: none; color: #8C96A5; transform: {{r.chev}}; visibility: {{r.chevVis}}"><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  <span style="width: 10px; height: 10px; border-radius: 3px; flex: none; background: {{r.color}}"></span>
+                  <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: {{r.fw}}">{{r.name}}</span>
+                  <span role="img" aria-label="{{r.safeL}}" style="width: 8px; height: 8px; border-radius: 50%; flex: none; background: {{r.safeC}}"></span>
+                </span>
+                <span style="height: 6px; border-radius: 4px; background: #1C222C; overflow: hidden"><span style="display: block; height: 100%; border-radius: 4px; width: {{r.barW}}; background: {{r.color}}"></span></span>
+                <span style="text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px">{{r.sizeL}}</span>
+                <span style="text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8C96A5">{{r.pct}}</span>
+                <span style="text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8C96A5">{{r.files}}</span>
+                <span style="font-size: 12px; color: #8C96A5">{{r.mod}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isBoth}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start">
+          <div style="flex: 1 1 300px; min-width: 0; border: 1px solid #1E2530; border-radius: 12px; background: #0F1319; height: 560px; overflow-y: auto; box-sizing: border-box">
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+              <button class="row" onClick="{{r.pick}}" style="appearance: none; border: 0; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) 70px; gap: 8px; align-items: center; padding: 6px 12px; background: {{r.bg}}">
+                <span style="display: flex; align-items: center; gap: 7px; min-width: 0; padding-left: {{r.pad}}">
+                  <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true" style="flex: none; color: #8C96A5; transform: {{r.chev}}; visibility: {{r.chevVis}}"><path d="M4.5 2.5L8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  <span style="width: 9px; height: 9px; border-radius: 3px; flex: none; background: {{r.color}}"></span>
+                  <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: {{r.fw}}">{{r.name}}</span>
+                  <span role="img" aria-label="{{r.safeL}}" style="width: 8px; height: 8px; border-radius: 50%; flex: none; background: {{r.safeC}}"></span>
+                </span>
+                <span style="text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #C5CCD6">{{r.sizeL}}</span>
+              </button>
+            </sc-for>
+          </div>
+          <div style="flex: 2 1 460px; min-width: 0">
+            <dc-import name="Treemap" ol="{{ol}}" picks="{{picks}}" hint-size="100%,560px"></dc-import>
+          </div>
+        </div>
+      </sc-if>
+    </main>
+
+    <aside aria-label="Detalles" style="flex: 1 0 300px; max-width: 100%; box-sizing: border-box; padding: 18px; border-left: 1px solid #1E2530; background: #0D1116; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: #B7C0CC"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{cur.color}}"></span>{{cur.cat}}</span>
+        <h2 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">{{cur.name}}</h2>
+        <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #8C96A5; word-break: break-all">{{cur.path}}</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <div style="padding: 10px 12px; border-radius: 10px; background: #141922; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #8C96A5">Tamaño</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 500">{{cur.sizeL}}</span></div>
+        <div style="padding: 10px 12px; border-radius: 10px; background: #141922; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #8C96A5">Del espacio usado</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 500">{{cur.pct}}</span></div>
+        <div style="padding: 10px 12px; border-radius: 10px; background: #141922; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #8C96A5">Archivos</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 14px">{{cur.files}}</span></div>
+        <div style="padding: 10px 12px; border-radius: 10px; background: #141922; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; color: #8C96A5">Último cambio</span><span style="font-size: 14px">{{cur.mod}}</span></div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+      <h3 style="margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8C96A5">¿Es seguro borrarlo?</h3>
+      <div role="img" aria-label="{{cur.safeL}}" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+        <span style="text-align: center; padding: 8px 4px; border-radius: 8px; font-size: 13px; font-weight: 600; background: {{lv.s.bg}}; color: {{lv.s.fg}}">Sí</span>
+        <span style="text-align: center; padding: 8px 4px; border-radius: 8px; font-size: 13px; font-weight: 600; background: {{lv.r.bg}}; color: {{lv.r.fg}}">Con cuidado</span>
+        <span style="text-align: center; padding: 8px 4px; border-radius: 8px; font-size: 13px; font-weight: 600; background: {{lv.n.bg}}; color: {{lv.n.fg}}">No</span>
+      </div>
+      <div style="padding: 12px; border-radius: 12px; background: {{badge.bg}}; display: flex; flex-direction: column; gap: 4px">
+        <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: {{badge.fg}}"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l5.5 2v4c0 3.3-2.3 5.9-5.5 7-3.2-1.1-5.5-3.7-5.5-7v-4z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"></path></svg>{{cur.safeL}}</span>
+        <span style="font-size: 12px; line-height: 1.45; color: #C5CCD6">{{cur.hint}}</span>
+      </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h3 style="margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #8C96A5">Qué ocupa más dentro</h3>
+        <sc-for list="{{cur.parts}}" as="p" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; gap: 5px">
+            <div style="display: flex; justify-content: space-between; gap: 8px; font-size: 12px"><span style="color: #D5DBE3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{p.n}}</span><span style="font-family: 'JetBrains Mono', monospace; color: #8C96A5">{{p.s}}</span></div>
+            <div style="height: 5px; border-radius: 3px; background: #1C222C; overflow: hidden"><div style="height: 100%; border-radius: 3px; width: {{p.w}}; background: {{cur.color}}"></div></div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
+        <sc-if value="{{canClean}}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{toggleBasket}}" style="appearance: none; border: 0; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; height: 44px; border-radius: 10px; background: {{addBtn.bg}}; color: {{addBtn.fg}}; display: flex; align-items: center; justify-content: center; gap: 8px">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12l-1.2 8.4a1.5 1.5 0 0 1-1.5 1.3H4.7a1.5 1.5 0 0 1-1.5-1.3zM6 4V2.5h4V4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"></path></svg>{{addLabel}}</button>
+          <button style="appearance: none; font: inherit; font-size: 13px; cursor: pointer; height: 40px; border-radius: 10px; background: transparent; color: #F28B82; border: 1px solid #3A2A2C">Enviar a la papelera ahora</button>
+        </sc-if>
+        <sc-if value="{{isSystem}}" hint-placeholder-val="{{ false }}">
+          <button disabled="disabled" style="appearance: none; border: 1px solid #232A35; font: inherit; font-size: 13px; height: 44px; border-radius: 10px; background: #141922; color: #8C96A5; display: flex; align-items: center; justify-content: center; gap: 8px">
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"></rect><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg>Protegido por el sistema</button>
+        </sc-if>
+        <div style="display: flex; gap: 8px">
+          <button style="flex: 1; appearance: none; font: inherit; font-size: 13px; cursor: pointer; height: 40px; border-radius: 10px; background: #141922; color: #D5DBE3; border: 1px solid #232A35">Abrir en el Explorador</button>
+          <button style="flex: 1; appearance: none; font: inherit; font-size: 13px; cursor: pointer; height: 40px; border-radius: 10px; background: #141922; color: #D5DBE3; border: 1px solid #232A35">Copiar ruta</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid #1E2530; background: #0E1218">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 18px; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #8C96A5">
+      <span style="display: inline-flex; align-items: center; gap: 6px; color: #7EE0B5"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>Escaneo completo · 3,8 s</span>
+      <span>1.284.392 archivos</span>
+      <span>96.104 carpetas</span>
+      <span>RAM 41 MB</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 14px">
+      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #C5CCD6">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12l-1.2 8.4a1.5 1.5 0 0 1-1.5 1.3H4.7a1.5 1.5 0 0 1-1.5-1.3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"></path></svg>
+        Cesta: {{basketCount}} · <span style="font-family: 'JetBrains Mono', monospace; color: #E6EAF0; font-weight: 500">{{basketTotal}}</span></span>
+      <a href="Cleanup.dc.html" style="display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 10px; background: {{accent}}; color: #0B0E13; font-weight: 600; font-size: 14px; text-decoration: none">Revisar y limpiar</a>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7DD3FC","options":["#7DD3FC","#7EE0B5","#F2C46D","#B49CFF"]},"$preview":{"width":1440,"height":940}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: 'map', sel: 'nm', basket: ['nm', 'tmp'] };
+  }
+  data() {
+    return {
+      nm: { name: 'node_modules', cat: 'Desarrollo', color: '#4FD1B5', path: 'C:\\Users\\Raul\\Proyectos\\**\\node_modules  (12 carpetas)', size: 21.4, pct: '4,5 %', files: '912.408', mod: 'hace 3 meses', safe: 'safe', safeL: 'Seguro de borrar', hint: 'Se vuelven a generar con npm install cuando retomes cada proyecto.', parts: [{ n: 'proyecto-web', s: '6,8 GB', w: '32%' }, { n: 'app-movil', s: '4,1 GB', w: '19%' }, { n: 'api-backend', s: '3,2 GB', w: '15%' }, { n: '9 proyectos más', s: '7,3 GB', w: '34%' }] },
+      tmp: { name: 'Temporales y cachés', cat: 'Caché y datos de apps', color: '#A9C46C', path: 'C:\\Users\\Raul\\AppData\\Local\\Temp  + cachés de apps', size: 9.6, pct: '2,0 %', files: '214.330', mod: 'ayer', safe: 'safe', safeL: 'Seguro de borrar', hint: 'Windows y las aplicaciones los vuelven a crear si los necesitan.', parts: [{ n: 'Temp de Windows', s: '5,1 GB', w: '53%' }, { n: 'Caché de navegadores', s: '2,8 GB', w: '29%' }, { n: 'Caché de npm y pnpm', s: '1,7 GB', w: '18%' }] },
+      old: { name: 'Descargas antiguas', cat: 'Descargas', color: '#E8C35A', path: 'C:\\Users\\Raul\\Downloads  (sin abrir hace más de 90 días)', size: 11.2, pct: '2,4 %', files: '1.022', mod: 'hace 3–14 meses', safe: 'review', safeL: 'Revisa antes de borrar', hint: 'Sobre todo instaladores y .zip que ya descomprimiste.', parts: [{ n: 'Instaladores (.exe, .msi)', s: '7,4 GB', w: '66%' }, { n: 'Comprimidos (.zip, .7z)', s: '3,1 GB', w: '28%' }, { n: 'Otros', s: '0,7 GB', w: '6%' }] },
+      bin: { name: 'Papelera de reciclaje', cat: 'Sistema', color: '#8A93A3', path: 'C:\\$Recycle.Bin', size: 3.1, pct: '0,7 %', files: '862', mod: 'hace 6 días', safe: 'safe', safeL: 'Vaciar es definitivo', hint: 'Ya los borraste, pero siguen ocupando espacio hasta vaciarla.', parts: [{ n: 'Vídeos', s: '1,9 GB', w: '61%' }, { n: 'Otros', s: '1,2 GB', w: '39%' }] },
+      vid: { name: 'Vídeos', cat: 'Vídeo', color: '#F29E6D', path: 'C:\\Users\\Raul\\Videos', size: 48.2, pct: '10,1 %', files: '1.204', mod: 'hace 2 semanas', safe: 'review', safeL: 'Revisa antes de borrar', hint: 'Son archivos personales: ordena por tamaño y decide uno a uno.', parts: [{ n: 'Grabaciones de pantalla', s: '22,4 GB', w: '46%' }, { n: 'Exportaciones', s: '15,1 GB', w: '31%' }, { n: 'Otros', s: '10,7 GB', w: '23%' }] },
+      app: { name: 'AppData', cat: 'Caché y datos de apps', color: '#A9C46C', path: 'C:\\Users\\Raul\\AppData', size: 38.1, pct: '8,0 %', files: '402.117', mod: 'hoy', safe: 'review', safeL: 'Limpia solo por partes', hint: 'Mezcla configuración de apps con caché. Borra los temporales, no la carpeta entera.', parts: [{ n: 'Local\\Packages', s: '16,2 GB', w: '43%' }, { n: 'Roaming', s: '12,3 GB', w: '32%' }, { n: 'Temporales y cachés', s: '9,6 GB', w: '25%' }] },
+      dl: { name: 'Descargas', cat: 'Descargas', color: '#E8C35A', path: 'C:\\Users\\Raul\\Downloads', size: 29.3, pct: '6,2 %', files: '3.418', mod: 'hace 4 días', safe: 'review', safeL: 'Revisa antes de borrar', hint: '11,2 GB llevan más de 90 días sin abrirse.', parts: [{ n: 'Instaladores (.exe, .msi)', s: '12,6 GB', w: '43%' }, { n: 'Comprimidos (.zip, .7z)', s: '9,8 GB', w: '33%' }, { n: 'Otros', s: '6,9 GB', w: '24%' }] },
+      cp: { name: 'Cyberpunk 2077', cat: 'Juegos', color: '#B49CFF', path: 'C:\\SteamLibrary\\steamapps\\common\\Cyberpunk 2077', size: 71.0, pct: '14,9 %', files: '6.891', mod: 'jugado hace 5 meses', safe: 'review', safeL: 'Con cuidado: es un juego instalado', hint: 'Si borras la carpeta a mano, Steam sigue creyendo que el juego está instalado y da errores. Lo correcto es desinstalarlo desde Steam: Quadra te abre Steam directamente en este juego.', parts: [{ n: 'archive\\pc\\content', s: '58,2 GB', w: '82%' }, { n: 'DLC', s: '9,4 GB', w: '13%' }, { n: 'Otros', s: '3,4 GB', w: '5%' }] },
+      win: { name: 'Windows', cat: 'Sistema', color: '#8A93A3', path: 'C:\\Windows', size: 41.0, pct: '8,6 %', files: '198.502', mod: 'hace 2 días', safe: 'system', safeL: 'Sistema · protegido', hint: 'Quadra no deja borrar archivos del sistema. Para esto usa el Liberador de espacio de Windows.', parts: [{ n: 'WinSxS', s: '14,8 GB', w: '36%' }, { n: 'System32', s: '9,6 GB', w: '23%' }, { n: 'Otros', s: '16,6 GB', w: '41%' }] }
+    };
+  }
+  renderVals() {
+    const D = this.data();
+    const s = this.state;
+    const accent = this.props.accent ?? '#7DD3FC';
+    const fmt = (n) => n.toFixed(1).replace('.', ',') + ' GB';
+    const cur = Object.assign({}, D[s.sel], { sizeL: fmt(D[s.sel].size) });
+    const inB = s.basket.indexOf(s.sel) !== -1;
+    const ol = {};
+    const picks = {};
+    Object.keys(D).forEach((id) => {
+      ol[id] = id === s.sel ? 'inset 0 0 0 2px #FFFFFF, inset 0 0 0 4px #0B0E13' : 'none';
+      picks[id] = () => this.setState({ sel: id });
+    });
+    const total = s.basket.reduce((a, id) => a + D[id].size, 0);
+    const on = { bg: '#262E3B', fg: '#F2F5F9' };
+    const off = { bg: 'transparent', fg: '#8C96A5' };
+    const badges = { safe: { bg: 'rgba(126,224,181,0.10)', fg: '#7EE0B5' }, review: { bg: 'rgba(242,196,109,0.10)', fg: '#F2C46D' }, system: { bg: 'rgba(242,139,130,0.10)', fg: '#F28B82' } };
+    const sugg = [
+      ['nm', 'En 12 proyectos · se regeneran'],
+      ['tmp', 'Temp de Windows y cachés de apps'],
+      ['old', 'Sin abrir en más de 90 días'],
+      ['bin', 'Ya borrado, aún ocupa espacio']
+    ].map(([id, sub]) => ({
+      title: D[id].name, sub, sizeL: fmt(D[id].size), color: D[id].color, pick: picks[id],
+      inB: s.basket.indexOf(id) !== -1,
+      bg: id === s.sel ? '#171D27' : '#11151C', bd: id === s.sel ? '#3A4657' : '#1E2530'
+    }));
+    const raw = [
+      [0, 'Users', 182, '#8C96A5', null, 1, '1.104.233', 'hoy'],
+      [1, 'Raul', 182, '#8C96A5', null, 1, '1.101.870', 'hoy'],
+      [2, 'Vídeos', 48.2, '#F29E6D', 'vid', 2, '1.204', 'hace 2 sem.'],
+      [2, 'AppData', 38.1, '#A9C46C', 'app', 1, '402.117', 'hoy'],
+      [3, 'Local\\Packages', 16.2, '#B8D07E', null, 2, '121.540', 'hoy'],
+      [3, 'Roaming', 12.3, '#9BB660', null, 2, '66.247', 'ayer'],
+      [3, 'Temporales y cachés', 9.6, '#A9C46C', 'tmp', 2, '214.330', 'ayer'],
+      [2, 'Proyectos', 34.0, '#4FD1B5', null, 1, '958.116', 'hace 3 días'],
+      [3, 'node_modules (12)', 21.4, '#4FD1B5', 'nm', 2, '912.408', 'hace 3 meses'],
+      [3, 'Código y .git', 12.6, '#6FDCC4', null, 2, '45.708', 'hace 3 días'],
+      [2, 'Descargas', 29.3, '#E8C35A', 'dl', 2, '3.418', 'hace 4 días'],
+      [2, 'Imágenes', 18.0, '#F27FAE', null, 2, '24.910', 'hace 1 sem.'],
+      [2, 'Documentos', 9.0, '#C9CED6', null, 2, '8.112', 'ayer'],
+      [0, 'SteamLibrary', 96.0, '#B49CFF', null, 1, '21.407', 'hace 5 meses'],
+      [1, 'Cyberpunk 2077', 71.0, '#B49CFF', 'cp', 2, '6.891', 'hace 5 meses'],
+      [1, 'Otros juegos', 13.0, '#A68CF5', null, 2, '9.950', 'hace 2 meses'],
+      [1, 'Hades II', 12.0, '#C4B1FF', null, 2, '4.566', 'hace 3 sem.'],
+      [0, 'Program Files', 68.0, '#6FA8FF', null, 2, '142.880', 'hace 2 días'],
+      [0, 'Windows', 41.0, '#8A93A3', 'win', 2, '198.502', 'hace 2 días'],
+      [0, 'Program Files (x86)', 24.0, '#7FB0FA', null, 2, '61.023', 'hace 1 mes'],
+      [0, 'ProgramData', 22.0, '#93BDFB', null, 2, '38.770', 'hoy'],
+      [0, 'pagefile.sys', 16.0, '#A0A8B6', null, 0, '1', 'hoy'],
+      [0, 'hiberfil.sys', 12.8, '#969FAE', null, 0, '1', 'hoy']
+    ];
+    const SC = { safe: '#7EE0B5', review: '#F2C46D', system: '#F28B82' };
+    const SL = { safe: 'Se puede borrar', review: 'Con cuidado', system: 'No borrar: sistema' };
+    const SYS = ['Program Files', 'Program Files (x86)', 'ProgramData', 'pagefile.sys', 'hiberfil.sys'];
+    const safeOf = (id, name) => id ? D[id].safe : (SYS.indexOf(name) !== -1 ? 'system' : 'review');
+    const rows = raw.map(([d, name, gb, color, id, kids, files, mod]) => ({
+      name, color, files, mod,
+      sizeL: fmt(gb),
+      pct: (gb / 476 * 100).toFixed(1).replace('.', ',') + ' %',
+      barW: Math.max(2, gb / 182 * 100).toFixed(1) + '%',
+      pad: (d * 18) + 'px',
+      chev: kids === 1 ? 'rotate(90deg)' : 'none',
+      chevVis: kids === 0 ? 'hidden' : 'visible',
+      fw: d === 0 ? '600' : '400',
+      pick: id ? picks[id] : () => {},
+      safeC: SC[safeOf(id, name)],
+      safeL: SL[safeOf(id, name)],
+      bg: id && id === s.sel ? '#1A2130' : 'transparent'
+    }));
+    return {
+      accent,
+      isMap: s.view === 'map', isTree: s.view === 'tree', isBoth: s.view === 'both',
+      segMap: s.view === 'map' ? on : off, segTree: s.view === 'tree' ? on : off, segBoth: s.view === 'both' ? on : off,
+      pMap: String(s.view === 'map'), pTree: String(s.view === 'tree'), pBoth: String(s.view === 'both'),
+      setMap: () => this.setState({ view: 'map' }),
+      setTree: () => this.setState({ view: 'tree' }),
+      setBoth: () => this.setState({ view: 'both' }),
+      cur, ol, picks, sugg, rows,
+      badge: badges[cur.safe],
+      lv: {
+        s: cur.safe === 'safe' ? { bg: '#7EE0B5', fg: '#0B0E13' } : { bg: '#171C25', fg: '#8C96A5' },
+        r: cur.safe === 'review' ? { bg: '#F2C46D', fg: '#0B0E13' } : { bg: '#171C25', fg: '#8C96A5' },
+        n: cur.safe === 'system' ? { bg: '#F28B82', fg: '#0B0E13' } : { bg: '#171C25', fg: '#8C96A5' }
+      },
+      canClean: cur.safe !== 'system',
+      isSystem: cur.safe === 'system',
+      addLabel: inB ? 'Quitar de la cesta' : 'Añadir a la cesta de limpieza',
+      addBtn: inB ? { bg: '#1E2631', fg: '#E6EAF0' } : { bg: accent, fg: '#0B0E13' },
+      toggleBasket: () => this.setState({ basket: inB ? s.basket.filter((x) => x !== s.sel) : s.basket.concat([s.sel]) }),
+      basketCount: s.basket.length === 1 ? '1 elemento' : s.basket.length + ' elementos',
+      basketTotal: fmt(total)
+    };
+  }
+}
+</script>
+</body>
+</html>

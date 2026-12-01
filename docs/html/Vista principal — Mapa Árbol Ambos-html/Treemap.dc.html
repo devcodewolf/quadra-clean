@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Treemap de C:\</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ds{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;box-shadow:0 0 0 2px #0B0E13}
+.ok{background:#7EE0B5}.mid{background:#F2C46D}.no{background:#F28B82}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; height: 560px; font-family: Inter, system-ui, sans-serif; color: #0B0E13; background: #0B0E13; border-radius: 12px; overflow: hidden">
+
+  <div style="position: absolute; box-sizing: border-box; padding: 3px; left: 0%; top: 0%; width: 38.2%; height: 100%">
+    <div style="height: 100%; box-sizing: border-box; background: #141922; border: 1px solid #232A35; border-radius: 9px; padding: 4px; display: flex; flex-direction: column; gap: 4px">
+      <div style="display: flex; justify-content: space-between; gap: 8px; padding: 2px 5px; font-size: 11px; color: #B7C0CC; white-space: nowrap"><span>Users\Raul</span><span style="font-family: 'JetBrains Mono', monospace">182 GB</span></div>
+      <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px">
+        <div style="flex: 86 1 0; min-height: 0; display: flex; gap: 3px">
+          <button onClick="{{picks.vid}}" style="flex: 48 1 0; min-width: 0; appearance: none; border: 0; font: inherit; cursor: pointer; text-align: left; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; background: #F29E6D; color: #0B0E13; box-shadow: {{ol.vid}}"><span style="font-size: 14px; font-weight: 600"><span class="ds mid" aria-hidden="true"></span>Vídeos</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">48,2 GB</span></button>
+          <div style="flex: 38 1 0; min-width: 0; border-radius: 6px; padding: 3px; display: flex; flex-direction: column; gap: 3px; background: #2A3320; box-shadow: {{ol.app}}">
+            <button onClick="{{picks.app}}" style="appearance: none; border: 0; font: inherit; cursor: pointer; background: transparent; text-align: left; color: #DCE8C2; font-size: 11px; padding: 3px 5px; display: flex; justify-content: space-between; gap: 6px; white-space: nowrap"><span><span class="ds mid" aria-hidden="true"></span>AppData</span><span style="font-family: 'JetBrains Mono', monospace">38,1 GB</span></button>
+            <div style="flex: 16.2 1 0; min-height: 0; border-radius: 5px; padding: 8px; overflow: hidden; background: #B8D07E; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span class="ds mid" aria-hidden="true"></span>Local\Packages</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">16,2 GB</span></div>
+            <div style="flex: 12.3 1 0; min-height: 0; border-radius: 5px; padding: 8px; overflow: hidden; background: #9BB660; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600"><span class="ds mid" aria-hidden="true"></span>Roaming</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">12,3 GB</span></div>
+            <button onClick="{{picks.tmp}}" style="flex: 9.6 1 0; min-height: 0; appearance: none; border: 0; font: inherit; cursor: pointer; text-align: left; border-radius: 5px; padding: 8px; overflow: hidden; background: #A9C46C; color: #0B0E13; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; box-shadow: {{ol.tmp}}"><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span class="ds ok" aria-hidden="true"></span>Temporales</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">9,6 GB</span></span><span style="font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 10px; background: #0B0E13; color: #A9C46C; white-space: nowrap">Limpiable</span></button>
+          </div>
+        </div>
+        <div style="flex: 63 1 0; min-height: 0; display: flex; gap: 3px">
+          <div style="flex: 34 1 0; min-width: 0; border-radius: 6px; padding: 3px; display: flex; flex-direction: column; gap: 3px; background: #15302B">
+            <div style="color: #BDEFE3; font-size: 11px; padding: 3px 5px; display: flex; justify-content: space-between; gap: 6px; white-space: nowrap"><span><span class="ds mid" aria-hidden="true"></span>Proyectos</span><span style="font-family: 'JetBrains Mono', monospace">34,0 GB</span></div>
+            <div style="flex: 1; min-height: 0; display: flex; gap: 3px">
+              <button onClick="{{picks.nm}}" style="flex: 21.4 1 0; min-width: 0; appearance: none; border: 0; font: inherit; cursor: pointer; text-align: left; border-radius: 5px; padding: 8px; overflow: hidden; background: #4FD1B5; color: #0B0E13; display: flex; flex-direction: column; gap: 4px; box-shadow: {{ol.nm}}"><span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span class="ds ok" aria-hidden="true"></span>node_modules</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">21,4 GB</span><span style="align-self: flex-start; font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 10px; background: #0B0E13; color: #4FD1B5">Limpiable</span></button>
+              <div style="flex: 12.6 1 0; min-width: 0; border-radius: 5px; padding: 8px; overflow: hidden; background: #6FDCC4; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span class="ds mid" aria-hidden="true"></span>Código y .git</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">12,6 GB</span></div>
+            </div>
+          </div>
+          <button onClick="{{picks.dl}}" style="flex: 29.3 1 0; min-width: 0; appearance: none; border: 0; font: inherit; cursor: pointer; text-align: left; border-radius: 6px; padding: 10px; overflow: hidden; background: #E8C35A; color: #0B0E13; display: flex; flex-direction: column; gap: 2px; box-shadow: {{ol.dl}}"><span style="font-size: 13px; font-weight: 600"><span class="ds mid" aria-hidden="true"></span>Descargas</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">29,3 GB</span></button>
+        </div>
+        <div style="flex: 33 1 0; min-height: 0; display: flex; gap: 3px">
+          <div style="flex: 18 1 0; min-width: 0; border-radius: 6px; padding: 8px; overflow: hidden; background: #F27FAE; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600"><span class="ds mid" aria-hidden="true"></span>Imágenes</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">18,0 GB</span></div>
+          <div style="flex: 9 1 0; min-width: 0; border-radius: 6px; padding: 8px; overflow: hidden; background: #C9CED6; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span class="ds mid" aria-hidden="true"></span>Documentos</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">9,0 GB</span></div>
+          <div style="flex: 6 1 0; min-width: 0; border-radius: 6px; padding: 8px; overflow: hidden; background: #B3BAC4; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span class="ds mid" aria-hidden="true"></span>Otros</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">6 GB</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; box-sizing: border-box; padding: 3px; left: 38.2%; top: 0%; width: 36.2%; height: 55.8%">
+    <div style="height: 100%; box-sizing: border-box; background: #141922; border: 1px solid #232A35; border-radius: 9px; padding: 4px; display: flex; flex-direction: column; gap: 4px">
+      <div style="display: flex; justify-content: space-between; gap: 8px; padding: 2px 5px; font-size: 11px; color: #B7C0CC; white-space: nowrap"><span><span class="ds mid" aria-hidden="true"></span>SteamLibrary</span><span style="font-family: 'JetBrains Mono', monospace">96 GB</span></div>
+      <div style="flex: 1; min-height: 0; display: flex; gap: 3px">
+        <button onClick="{{picks.cp}}" style="flex: 71 1 0; min-width: 0; appearance: none; border: 0; font: inherit; cursor: pointer; text-align: left; border-radius: 6px; padding: 10px; overflow: hidden; background: #B49CFF; color: #0B0E13; display: flex; flex-direction: column; gap: 2px; box-shadow: {{ol.cp}}"><span style="font-size: 14px; font-weight: 600"><span class="ds mid" aria-hidden="true"></span>Cyberpunk 2077</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">71,0 GB</span><span style="font-size: 11px; margin-top: 4px">Sin jugar hace 5 meses</span></button>
+        <div style="flex: 25 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+          <div style="flex: 13 1 0; min-height: 0; border-radius: 6px; padding: 8px; overflow: hidden; background: #A68CF5; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span class="ds mid" aria-hidden="true"></span>Otros juegos</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">13,0 GB</span></div>
+          <div style="flex: 12 1 0; min-height: 0; border-radius: 6px; padding: 8px; overflow: hidden; background: #C4B1FF; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span class="ds mid" aria-hidden="true"></span>Hades II</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">12,0 GB</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; box-sizing: border-box; padding: 3px; left: 74.4%; top: 0%; width: 25.6%; height: 55.8%">
+    <div style="height: 100%; box-sizing: border-box; background: #141922; border: 1px solid #232A35; border-radius: 9px; padding: 4px; display: flex; flex-direction: column; gap: 4px">
+      <div style="display: flex; justify-content: space-between; gap: 8px; padding: 2px 5px; font-size: 11px; color: #B7C0CC; white-space: nowrap"><span><span class="ds no" aria-hidden="true"></span>Program Files</span><span style="font-family: 'JetBrains Mono', monospace">68 GB</span></div>
+      <div style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px">
+        <div style="flex: 35 1 0; min-height: 0; display: flex; gap: 3px">
+          <div style="flex: 21 1 0; min-width: 0; border-radius: 6px; padding: 8px; overflow: hidden; background: #6FA8FF; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600"><span class="ds no" aria-hidden="true"></span>Adobe</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">21,0 GB</span></div>
+          <div style="flex: 14 1 0; min-width: 0; border-radius: 6px; padding: 8px; overflow: hidden; background: #84B5FF; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span class="ds no" aria-hidden="true"></span>JetBrains</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">14,0 GB</span></div>
+        </div>
+        <div style="flex: 33 1 0; min-height: 0; display: flex; gap: 3px">
+          <div style="flex: 10 1 0; min-width: 0; border-radius: 6px; padding: 6px; overflow: hidden; background: #5E9AF5; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span class="ds no" aria-hidden="true"></span>Otros</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px">10 GB</span></div>
+          <div style="flex: 9 1 0; min-width: 0; border-radius: 6px; padding: 6px; overflow: hidden; background: #9AC2FF; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span class="ds no" aria-hidden="true"></span>Office</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px">9 GB</span></div>
+          <div style="flex: 8 1 0; min-width: 0; border-radius: 6px; padding: 6px; overflow: hidden; background: #77ADFF; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span class="ds no" aria-hidden="true"></span>Docker</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px">8 GB</span></div>
+          <div style="flex: 6 1 0; min-width: 0; border-radius: 6px; padding: 6px; overflow: hidden; background: #8DBBFF; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span class="ds no" aria-hidden="true"></span>NVIDIA</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px">6 GB</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="position: absolute; box-sizing: border-box; padding: 3px; left: 38.2%; top: 55.8%; width: 19.5%; height: 44.2%">
+    <button onClick="{{picks.win}}" style="width: 100%; height: 100%; appearance: none; border: 0; font: inherit; cursor: pointer; text-align: left; border-radius: 9px; padding: 10px; overflow: hidden; background: #8A93A3; color: #0B0E13; display: flex; flex-direction: column; gap: 2px; box-shadow: {{ol.win}}"><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"></rect><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg><span class="ds no" aria-hidden="true"></span>Windows</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">41,0 GB</span></button>
+  </div>
+  <div style="position: absolute; box-sizing: border-box; padding: 3px; left: 57.7%; top: 55.8%; width: 11.4%; height: 44.2%">
+    <div style="height: 100%; box-sizing: border-box; border-radius: 9px; padding: 8px; overflow: hidden; background: #7FB0FA; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600"><span class="ds no" aria-hidden="true"></span>Program Files (x86)</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">24 GB</span></div>
+  </div>
+  <div style="position: absolute; box-sizing: border-box; padding: 3px; left: 69.1%; top: 55.8%; width: 10.5%; height: 44.2%">
+    <div style="height: 100%; box-sizing: border-box; border-radius: 9px; padding: 8px; overflow: hidden; background: #93BDFB; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis"><span class="ds no" aria-hidden="true"></span>ProgramData</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px">22 GB</span></div>
+  </div>
+  <div style="position: absolute; box-sizing: border-box; padding: 3px; left: 79.6%; top: 55.8%; width: 7.6%; height: 44.2%">
+    <div style="height: 100%; box-sizing: border-box; border-radius: 9px; padding: 6px; overflow: hidden; background: #A0A8B6; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis"><span class="ds no" aria-hidden="true"></span>pagefile</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px">16 GB</span></div>
+  </div>
+  <div style="position: absolute; box-sizing: border-box; padding: 3px; left: 87.2%; top: 55.8%; width: 6.1%; height: 44.2%">
+    <div style="height: 100%; box-sizing: border-box; border-radius: 9px; padding: 6px; overflow: hidden; background: #969FAE; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis"><span class="ds no" aria-hidden="true"></span>hiberfil</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px">12,8</span></div>
+  </div>
+  <div style="position: absolute; box-sizing: border-box; padding: 3px; left: 93.3%; top: 55.8%; width: 6.7%; height: 44.2%">
+    <div style="height: 100%; box-sizing: border-box; border-radius: 9px; padding: 6px; overflow: hidden; background: #C9CED6; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis"><span class="ds mid" aria-hidden="true"></span>Otros</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 10px">14 GB</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"ol":{"editor":null},"picks":{"editor":null},"$preview":{"width":960,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ids = ['nm', 'tmp', 'vid', 'app', 'dl', 'cp', 'win'];
+    const ol = {};
+    const picks = {};
+    ids.forEach((id) => { ol[id] = 'none'; picks[id] = () => {}; });
+    ol.nm = 'inset 0 0 0 2px #FFFFFF, inset 0 0 0 4px #0B0E13';
+    return { ol: this.props.ol ?? ol, picks: this.props.picks ?? picks };
+  }
+}
+</script>
+</body>
+</html>
