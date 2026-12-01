@@ -27,8 +27,8 @@ function usedPercent(used: number, total: number): number {
 </script>
 
 <template>
-  <main class="flex-1 overflow-y-auto">
-    <div class="w-full max-w-[1080px] mx-auto px-6 py-12 md:py-14 flex flex-col gap-10">
+  <main class="flex-1 w-full overflow-y-auto overflow-x-hidden flex flex-col">
+    <div class="w-full max-w-[1040px] mx-auto my-auto px-6 py-10 flex flex-col gap-10">
       <header class="flex flex-col gap-2.5">
         <h1 class="font-display text-[36px] md:text-[40px] font-semibold leading-[1.1] tracking-[-0.03em]">
           ¿Qué quieres analizar?
