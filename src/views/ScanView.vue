@@ -10,10 +10,17 @@ import {
   HardDrive,
   LayoutGrid,
   ListTree,
+  MoreHorizontal,
   RefreshCw,
   Search,
   SlidersHorizontal,
 } from "@lucide/vue";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import Suggestions from "@/components/Suggestions.vue";
 import DetailsPanel from "@/components/DetailsPanel.vue";
 import Treemap from "@/components/Treemap.vue";
@@ -72,6 +79,17 @@ const currentHeading = computed(() => {
   if (scanStore.breadcrumbs.length === 0) return scanStore.targetPath;
   return scanStore.breadcrumbs[scanStore.breadcrumbs.length - 1].name;
 });
+
+const isBreadcrumbCollapsed = computed(() => scanStore.breadcrumbs.length > 4);
+const rootBreadcrumb = computed(() => scanStore.breadcrumbs[0] ?? null);
+const hiddenBreadcrumbs = computed(() =>
+  isBreadcrumbCollapsed.value ? scanStore.breadcrumbs.slice(1, -2) : [],
+);
+const tailBreadcrumbs = computed(() =>
+  isBreadcrumbCollapsed.value
+    ? scanStore.breadcrumbs.slice(-2)
+    : scanStore.breadcrumbs.slice(1),
+);
 
 async function handleBack(): Promise<void> {
   if (scanStore.canGoBack) {
@@ -176,27 +194,68 @@ function drivePercent(used: number, total: number): number {
 
       <nav
         aria-label="Ruta"
-        class="flex items-center gap-1 text-[13px] text-muted-foreground min-w-0 max-w-[440px] overflow-x-auto"
+        class="flex items-center gap-1 text-[13px] text-muted-foreground min-w-0 max-w-[460px] overflow-hidden"
       >
-        <template v-if="scanStore.breadcrumbs.length > 0">
-          <template v-for="(crumb, idx) in scanStore.breadcrumbs" :key="crumb.id">
+        <template v-if="rootBreadcrumb">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md num text-xs transition-colors duration-150 shrink-0 cursor-pointer"
+            :class="
+              scanStore.breadcrumbs.length === 1
+                ? 'bg-surface-2 text-foreground font-medium'
+                : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+            "
+            @click="scanStore.enterNode(rootBreadcrumb.id)"
+          >
+            <HardDrive class="size-3.5 shrink-0" :stroke-width="1.5" />
+            <span class="max-w-[140px] truncate">{{ rootBreadcrumb.name }}</span>
+          </button>
+
+          <template v-if="isBreadcrumbCollapsed">
             <ChevronRight
-              v-if="idx > 0"
+              class="size-3.5 shrink-0 text-muted-foreground/70"
+              :stroke-width="1.5"
+            />
+            <DropdownMenu>
+              <DropdownMenuTrigger as-child>
+                <button
+                  type="button"
+                  aria-label="Mostrar carpetas intermedias"
+                  title="Ver carpetas intermedias"
+                  class="inline-flex items-center justify-center h-6 px-1.5 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground transition-colors duration-150 shrink-0 cursor-pointer"
+                >
+                  <MoreHorizontal class="size-3.5" :stroke-width="1.6" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" class="min-w-[180px]">
+                <DropdownMenuItem
+                  v-for="hidden in hiddenBreadcrumbs"
+                  :key="hidden.id"
+                  class="num text-xs cursor-pointer"
+                  @select="scanStore.enterNode(hidden.id)"
+                >
+                  {{ hidden.name }}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </template>
+
+          <template v-for="(crumb, idx) in tailBreadcrumbs" :key="crumb.id">
+            <ChevronRight
               class="size-3.5 shrink-0 text-muted-foreground/70"
               :stroke-width="1.5"
             />
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md num text-xs transition-colors duration-150 shrink-0 cursor-pointer"
+              class="inline-flex items-center px-2 py-1 rounded-md num text-xs transition-colors duration-150 min-w-0 cursor-pointer"
               :class="
-                idx === scanStore.breadcrumbs.length - 1
+                idx === tailBreadcrumbs.length - 1
                   ? 'bg-surface-2 text-foreground font-medium'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground'
               "
               @click="scanStore.enterNode(crumb.id)"
             >
-              <HardDrive v-if="idx === 0" class="size-3.5 shrink-0" :stroke-width="1.5" />
-              <span class="max-w-[160px] truncate">{{ crumb.name }}</span>
+              <span class="max-w-[140px] truncate">{{ crumb.name }}</span>
             </button>
           </template>
         </template>
