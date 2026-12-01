@@ -11,6 +11,7 @@ import {
   type ScanEvent,
   type ScanProgress,
   type ScanStats,
+  type SearchResponse,
   type SortBy,
   type SortDir,
 } from "@/lib/bindings";
@@ -76,7 +77,25 @@ export const useScanStore = defineStore("scan", () => {
   const sortBy = ref<SortBy>("size");
   const sortDir = ref<SortDir>("desc");
 
+  // Búsqueda y filtros (Fase 7)
+  const searchExtension = ref<string>("");
+  const searchMinBytes = ref<number>(0);
+  const searchOlderThanDays = ref<number>(0);
+  const searchFilesOnly = ref<boolean>(false);
+  const searchFiltersOpen = ref<boolean>(false);
+  const searchLoading = ref<boolean>(false);
+  const searchResponse = ref<SearchResponse | null>(null);
+
   let detailsSeq = 0;
+  let searchSeq = 0;
+
+  const hasActiveSearch = computed(
+    () =>
+      searchQuery.value.trim().length > 0 ||
+      searchExtension.value.trim().length > 0 ||
+      searchMinBytes.value > 0 ||
+      searchOlderThanDays.value > 0,
+  );
 
   const hasRealIndex = computed(
     () => scanStatus.value === "finished" && scanStats.value !== null,
@@ -225,6 +244,49 @@ export const useScanStore = defineStore("scan", () => {
     void loadDetails(nodeId);
   }
 
+  async function runSearch(): Promise<void> {
+    if (!isTauriEnv() || !hasRealIndex.value || !hasActiveSearch.value) {
+      searchResponse.value = null;
+      searchLoading.value = false;
+      return;
+    }
+
+    const seq = ++searchSeq;
+    searchLoading.value = true;
+    try {
+      const ext = searchExtension.value.trim();
+      const res = await commands.search({
+        text: searchQuery.value.trim(),
+        extension: ext.length > 0 ? ext : null,
+        minBytes: searchMinBytes.value,
+        olderThanDays: searchOlderThanDays.value,
+        filesOnly: searchFilesOnly.value,
+        limit: 200,
+      });
+      if (seq === searchSeq) {
+        searchResponse.value = res;
+      }
+    } catch {
+      if (seq === searchSeq) {
+        searchResponse.value = null;
+      }
+    } finally {
+      if (seq === searchSeq) {
+        searchLoading.value = false;
+      }
+    }
+  }
+
+  function clearSearch(): void {
+    searchQuery.value = "";
+    searchExtension.value = "";
+    searchMinBytes.value = 0;
+    searchOlderThanDays.value = 0;
+    searchFilesOnly.value = false;
+    searchResponse.value = null;
+    searchLoading.value = false;
+  }
+
   function toggleSort(column: SortBy): void {
     if (sortBy.value === column) {
       sortDir.value = sortDir.value === "desc" ? "asc" : "desc";
@@ -294,6 +356,7 @@ export const useScanStore = defineStore("scan", () => {
     breadcrumbs.value = [];
     navHistory.value = [0];
     navIndex.value = 0;
+    clearSearch();
     useBasketStore().clearRealEntries();
 
     if (!isTauriEnv()) {
@@ -396,6 +459,14 @@ export const useScanStore = defineStore("scan", () => {
     canGoForward,
     sortBy,
     sortDir,
+    searchExtension,
+    searchMinBytes,
+    searchOlderThanDays,
+    searchFilesOnly,
+    searchFiltersOpen,
+    searchLoading,
+    searchResponse,
+    hasActiveSearch,
     suggestions,
     suggestionsTotalGb,
     filteredTreeRows,
@@ -411,6 +482,8 @@ export const useScanStore = defineStore("scan", () => {
     goForward,
     selectRealNode,
     selectRealNodeById,
+    runSearch,
+    clearSearch,
     toggleSort,
     selectItem,
     selectDrive,

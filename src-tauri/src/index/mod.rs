@@ -480,10 +480,10 @@ impl ScanIndex {
             if (query.files_only || has_ext_filter) && node.is_dir() {
                 continue;
             }
-            if let Some(cutoff) = cutoff_secs {
-                if node.modified == 0 || node.modified > cutoff {
-                    continue;
-                }
+            if let Some(cutoff) = cutoff_secs
+                && (node.modified == 0 || node.modified > cutoff)
+            {
+                continue;
             }
 
             if has_ext_filter || has_text_filter {
@@ -512,7 +512,7 @@ impl ScanIndex {
             matched_ids.select_nth_unstable_by(capped_limit, |a, b| b.1.cmp(&a.1));
             matched_ids.truncate(capped_limit);
         }
-        matched_ids.sort_unstable_by(|a, b| b.1.cmp(&a.1));
+        matched_ids.sort_unstable_by_key(|a| std::cmp::Reverse(a.1));
 
         let items = matched_ids
             .into_iter()

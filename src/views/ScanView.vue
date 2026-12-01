@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import {
   ArrowLeft,
@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Search,
   SlidersHorizontal,
+  X,
 } from "@lucide/vue";
 import {
   DropdownMenu,
@@ -27,6 +28,7 @@ import Treemap from "@/components/Treemap.vue";
 import TreeView from "@/components/TreeView.vue";
 import SafetyBadge from "@/components/SafetyBadge.vue";
 import ScanProgressPanel from "@/components/ScanProgressPanel.vue";
+import SearchResults from "@/components/SearchResults.vue";
 import NodeContextMenu, { type ContextMenuState } from "@/components/NodeContextMenu.vue";
 import StatusBar from "@/components/StatusBar.vue";
 import { useScanStore } from "@/stores/scan";
@@ -37,6 +39,76 @@ import { formatBytes } from "@/lib/format";
 const router = useRouter();
 const scanStore = useScanStore();
 const uiStore = useUiStore();
+
+const searchInputRef = ref<HTMLInputElement | null>(null);
+let searchTimer: number | null = null;
+
+const MIB = 1024 * 1024;
+const GIB = 1024 * MIB;
+
+const minSizeOptions = [
+  { label: "Cualquier tamaño", bytes: 0 },
+  { label: "> 10 MB", bytes: 10 * MIB },
+  { label: "> 100 MB", bytes: 100 * MIB },
+  { label: "> 500 MB", bytes: 500 * MIB },
+  { label: "> 1 GB", bytes: GIB },
+];
+
+const ageOptions = [
+  { label: "Cualquier fecha", days: 0 },
+  { label: "> 30 días", days: 30 },
+  { label: "> 90 días", days: 90 },
+  { label: "> 1 año", days: 365 },
+];
+
+function applyPreset(preset: "bigVideos" | "hugeFiles" | "archives" | "oldFiles"): void {
+  scanStore.searchQuery = "";
+  if (preset === "bigVideos") {
+    scanStore.searchExtension = "mp4,mkv,avi,mov,wmv,webm";
+    scanStore.searchMinBytes = GIB;
+    scanStore.searchOlderThanDays = 0;
+    scanStore.searchFilesOnly = true;
+    return;
+  }
+  if (preset === "hugeFiles") {
+    scanStore.searchExtension = "";
+    scanStore.searchMinBytes = 500 * MIB;
+    scanStore.searchOlderThanDays = 0;
+    scanStore.searchFilesOnly = true;
+    return;
+  }
+  if (preset === "archives") {
+    scanStore.searchExtension = "zip,rar,7z,iso,tar,gz";
+    scanStore.searchMinBytes = 50 * MIB;
+    scanStore.searchOlderThanDays = 0;
+    scanStore.searchFilesOnly = true;
+    return;
+  }
+  scanStore.searchExtension = "";
+  scanStore.searchMinBytes = 100 * MIB;
+  scanStore.searchOlderThanDays = 90;
+  scanStore.searchFilesOnly = true;
+}
+
+watch(
+  () => [
+    scanStore.searchQuery,
+    scanStore.searchExtension,
+    scanStore.searchMinBytes,
+    scanStore.searchOlderThanDays,
+    scanStore.searchFilesOnly,
+  ],
+  () => {
+    if (searchTimer !== null) window.clearTimeout(searchTimer);
+    if (!scanStore.hasActiveSearch) {
+      scanStore.searchResponse = null;
+      return;
+    }
+    searchTimer = window.setTimeout(() => {
+      void scanStore.runSearch();
+    }, 180);
+  },
+);
 
 const contextMenu = ref<ContextMenuState>({
   open: false,
@@ -100,6 +172,20 @@ async function handleBack(): Promise<void> {
 }
 
 function handleGlobalKeydown(event: KeyboardEvent): void {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    searchInputRef.value?.focus();
+    searchInputRef.value?.select();
+    return;
+  }
+  if (event.key === "Escape" && (scanStore.hasActiveSearch || scanStore.searchFiltersOpen)) {
+    if (scanStore.hasActiveSearch) {
+      scanStore.clearSearch();
+    } else {
+      scanStore.searchFiltersOpen = false;
+    }
+    return;
+  }
   if (event.altKey && event.key === "ArrowLeft") {
     event.preventDefault();
     void handleBack();
@@ -139,6 +225,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  if (searchTimer !== null) window.clearTimeout(searchTimer);
   window.removeEventListener("keydown", handleGlobalKeydown);
   window.removeEventListener("mousedown", handleMouseDown);
   window.removeEventListener("mouseup", handleMouseUp);
@@ -276,12 +363,25 @@ function drivePercent(used: number, total: number): number {
         <Search class="size-4 shrink-0" :stroke-width="1.5" />
         <span class="sr-only">Buscar</span>
         <input
+          ref="searchInputRef"
           v-model="scanStore.searchQuery"
-          type="search"
+          type="text"
           placeholder="Buscar archivos, carpetas o extensiones (.mp4, .zip…)"
           class="flex-1 min-w-0 bg-transparent border-0 outline-none text-foreground text-[13px] placeholder:text-muted-foreground"
         />
-        <kbd class="num text-[11px] text-muted-foreground border border-border-strong rounded px-1.5 py-0.5 shrink-0">
+        <button
+          v-if="scanStore.hasActiveSearch"
+          type="button"
+          aria-label="Limpiar búsqueda"
+          class="text-muted-foreground hover:text-foreground cursor-pointer"
+          @click.prevent="scanStore.clearSearch()"
+        >
+          <X class="size-3.5" :stroke-width="1.6" />
+        </button>
+        <kbd
+          v-else
+          class="num text-[11px] text-muted-foreground border border-border-strong rounded px-1.5 py-0.5 shrink-0"
+        >
           Ctrl K
         </kbd>
       </label>
@@ -315,7 +415,14 @@ function drivePercent(used: number, total: number): number {
 
       <button
         type="button"
-        class="h-9 px-3 rounded-lg bg-card text-text-secondary border border-border text-[13px] inline-flex items-center gap-1.5 hover:bg-accent hover:text-foreground transition-colors duration-150 cursor-pointer"
+        :aria-pressed="scanStore.searchFiltersOpen"
+        class="h-9 px-3 rounded-lg border text-[13px] inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer"
+        :class="
+          scanStore.searchFiltersOpen || scanStore.hasActiveSearch
+            ? 'bg-primary/15 text-primary border-primary/50'
+            : 'bg-card text-text-secondary border-border hover:bg-accent hover:text-foreground'
+        "
+        @click="scanStore.searchFiltersOpen = !scanStore.searchFiltersOpen"
       >
         <SlidersHorizontal class="size-3.5" :stroke-width="1.5" />
         Filtros
@@ -333,6 +440,100 @@ function drivePercent(used: number, total: number): number {
           :stroke-width="1.5"
         />
         Reescanear
+      </button>
+    </div>
+
+    <!-- Barra desplegable de filtros (Fase 7) -->
+    <div
+      v-if="scanStore.searchFiltersOpen"
+      class="shrink-0 flex flex-wrap items-center gap-2.5 px-4 py-2.5 border-b border-border bg-sidebar text-xs"
+    >
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] uppercase tracking-[0.06em] font-semibold text-muted-foreground mr-1">
+          Rápidos:
+        </span>
+        <button
+          type="button"
+          class="px-2.5 py-1 rounded-md bg-card border border-border text-text-secondary hover:border-border-strong hover:text-foreground transition-colors cursor-pointer"
+          @click="applyPreset('bigVideos')"
+        >
+          Vídeos &gt; 1 GB
+        </button>
+        <button
+          type="button"
+          class="px-2.5 py-1 rounded-md bg-card border border-border text-text-secondary hover:border-border-strong hover:text-foreground transition-colors cursor-pointer"
+          @click="applyPreset('hugeFiles')"
+        >
+          Archivos &gt; 500 MB
+        </button>
+        <button
+          type="button"
+          class="px-2.5 py-1 rounded-md bg-card border border-border text-text-secondary hover:border-border-strong hover:text-foreground transition-colors cursor-pointer"
+          @click="applyPreset('archives')"
+        >
+          Comprimidos
+        </button>
+        <button
+          type="button"
+          class="px-2.5 py-1 rounded-md bg-card border border-border text-text-secondary hover:border-border-strong hover:text-foreground transition-colors cursor-pointer"
+          @click="applyPreset('oldFiles')"
+        >
+          Antiguos (&gt; 90 días)
+        </button>
+      </div>
+
+      <div class="h-4 w-px bg-border hidden md:block" />
+
+      <label class="inline-flex items-center gap-1.5 text-muted-foreground">
+        <span>Extensión</span>
+        <input
+          v-model="scanStore.searchExtension"
+          type="text"
+          placeholder="mp4, zip…"
+          class="h-7 w-28 px-2 rounded-md bg-card border border-border-strong text-foreground num text-xs outline-none focus:border-ring"
+        />
+      </label>
+
+      <label class="inline-flex items-center gap-1.5 text-muted-foreground">
+        <span>Tamaño</span>
+        <select
+          v-model.number="scanStore.searchMinBytes"
+          class="h-7 px-2 rounded-md bg-card border border-border-strong text-foreground text-xs outline-none focus:border-ring cursor-pointer"
+        >
+          <option v-for="opt in minSizeOptions" :key="opt.bytes" :value="opt.bytes">
+            {{ opt.label }}
+          </option>
+        </select>
+      </label>
+
+      <label class="inline-flex items-center gap-1.5 text-muted-foreground">
+        <span>Sin modificar</span>
+        <select
+          v-model.number="scanStore.searchOlderThanDays"
+          class="h-7 px-2 rounded-md bg-card border border-border-strong text-foreground text-xs outline-none focus:border-ring cursor-pointer"
+        >
+          <option v-for="opt in ageOptions" :key="opt.days" :value="opt.days">
+            {{ opt.label }}
+          </option>
+        </select>
+      </label>
+
+      <label class="inline-flex items-center gap-1.5 text-text-secondary cursor-pointer select-none">
+        <input
+          v-model="scanStore.searchFilesOnly"
+          type="checkbox"
+          class="accent-primary rounded cursor-pointer"
+        />
+        <span>Solo archivos</span>
+      </label>
+
+      <button
+        v-if="scanStore.hasActiveSearch"
+        type="button"
+        class="ml-auto text-xs text-primary hover:underline cursor-pointer"
+        @click="scanStore.clearSearch()"
+      >
+        Limpiar filtros
       </button>
     </div>
 
@@ -500,9 +701,14 @@ function drivePercent(used: number, total: number): number {
             </div>
           </div>
 
-          <!-- Active visualization -->
+          <!-- Active visualization (o resultados de búsqueda) -->
+          <SearchResults
+            v-if="scanStore.hasRealIndex && scanStore.hasActiveSearch"
+            @contextmenu-node="openContextMenu"
+          />
+
           <div
-            v-if="uiStore.activeView === 'map'"
+            v-else-if="uiStore.activeView === 'map'"
             class="flex-1 min-h-0 flex flex-col"
           >
             <Treemap @contextmenu-node="openContextMenu" />
