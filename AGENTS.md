@@ -38,8 +38,8 @@ Carpetas clave: `src/components`, `src/stores`, `src-tauri/src/{scan,index,rules
 | 7 Búsqueda | completada | fase-7 | Comando `search` asíncrono sobre el índice, `Ctrl+K`, filtros rápidos y resultados navegables |
 | 8 Cesta y borrado | completada | fase-8 | `scripts/make-fixture.ps1`, `delete.rs` (`trash` + definitivo con protecciones), resta en índice y `CleanupView` real |
 | 9 Sugerencias | completada | fase-9 | `suggestions.rs`, `get_suggestions` asíncrono y panel real `Suggestions.vue` con "Añadir a la cesta" |
-| 10 Pulido | en validación | | Renombrado a QuadraClean, `window-state`, `plugin-store` (tema/borrado/exclusiones), atajo `Supr` e icono propio |
-| 11 Instalador | pendiente | | |
+| 10 Pulido | completada | fase-10 | Renombrado a QuadraClean, `window-state`, `plugin-store` (tema/borrado/exclusiones), atajo `Supr` e icono propio |
+| 11 Instalador | en progreso | | |
 | 12 Modo NTFS (opcional) | pendiente | | |
 
 ## Decisiones
