@@ -39,7 +39,7 @@ Carpetas clave: `src/components`, `src/stores`, `src-tauri/src/{scan,index,rules
 | 8 Cesta y borrado | completada | fase-8 | `scripts/make-fixture.ps1`, `delete.rs` (`trash` + definitivo con protecciones), resta en índice y `CleanupView` real |
 | 9 Sugerencias | completada | fase-9 | `suggestions.rs`, `get_suggestions` asíncrono y panel real `Suggestions.vue` con "Añadir a la cesta" |
 | 10 Pulido | completada | fase-10 | Renombrado a QuadraClean, `window-state`, `plugin-store` (tema/borrado/exclusiones), atajo `Supr` e icono propio |
-| 11 Instalador | en progreso | | |
+| 11 Instalador | en validación | | Instalador NSIS `currentUser` (español) `QuadraClean_1.0.0_x64-setup.exe` (2,79 MiB) |
 | 12 Modo NTFS (opcional) | pendiente | | |
 
 ## Decisiones

@@ -11,6 +11,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 use parking_lot::{Mutex, RwLock};
+#[cfg(any(debug_assertions, test))]
 use specta_typescript::Typescript;
 use tauri_specta::{collect_commands, Builder};
 
