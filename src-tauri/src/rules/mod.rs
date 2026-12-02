@@ -207,7 +207,7 @@ pub fn assess_path(path: &Path, is_dir: bool, steam: &SteamCatalog) -> SafetyAss
         return SafetyAssessment {
             level: SafetyLevel::Danger,
             label: "Sistema · protegido",
-            reason: "Quadra protege los archivos del sistema operativo. Para liberar espacio aquí usa el Liberador de espacio o Configuración de Windows.".to_string(),
+            reason: "QuadraClean protege los archivos del sistema operativo. Para liberar espacio aquí usa el Liberador de espacio o Configuración de Windows.".to_string(),
             steam_appid: None,
             steam_name: None,
         };

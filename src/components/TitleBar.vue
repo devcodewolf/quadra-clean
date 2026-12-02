@@ -65,7 +65,7 @@ onUnmounted(() => {
         <rect x="13.5" y="11.5" width="5.5" height="7.5" rx="2" class="fill-cat-video" />
       </svg>
       <span class="font-display font-semibold text-[15px] tracking-[-0.01em] text-foreground">
-        Quadra
+        QuadraClean
       </span>
     </div>
 

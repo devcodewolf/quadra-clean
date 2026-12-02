@@ -245,7 +245,7 @@ export const MOCK_ITEMS: Record<string, MockScanItem> = {
     modified: "hace 2 días",
     safety: "danger",
     safetyLabel: "Sistema · protegido",
-    hint: "Quadra no deja borrar archivos del sistema. Para esto usa el Liberador de espacio de Windows.",
+    hint: "QuadraClean no deja borrar archivos del sistema. Para esto usa el Liberador de espacio de Windows.",
     parts: [
       { name: "WinSxS", sizeLabel: "14,8 GB", widthPercent: 36 },
       { name: "System32", sizeLabel: "9,6 GB", widthPercent: 23 },

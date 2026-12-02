@@ -58,7 +58,7 @@ function usedPercent(used: number, total: number): number {
             ¿Qué quieres analizar?
           </h1>
           <p class="text-base text-muted-foreground max-w-[620px] leading-relaxed">
-            Quadra lee tu disco en segundos y te enseña qué ocupa espacio. No borra nada hasta que tú lo confirmes.
+            QuadraClean lee tu disco en segundos y te enseña qué ocupa espacio. No borra nada hasta que tú lo confirmes.
           </p>
         </div>
 
