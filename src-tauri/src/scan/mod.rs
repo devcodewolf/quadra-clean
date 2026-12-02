@@ -127,6 +127,7 @@ struct DirEntryItem {
 struct WalkContext<F> {
     index: Mutex<ScanIndex>,
     cancel: Arc<AtomicBool>,
+    excluded: Vec<String>,
     files_count: AtomicU32,
     dirs_count: AtomicU32,
     inaccessible_count: AtomicU32,
@@ -135,7 +136,21 @@ struct WalkContext<F> {
     progress_gate: Mutex<(Instant, F)>,
 }
 
+fn normalize_excluded(path: &Path) -> String {
+    path.to_string_lossy()
+        .replace('/', "\\")
+        .trim_end_matches('\\')
+        .to_lowercase()
+}
+
 impl<F: FnMut(ScanProgress) + Send> WalkContext<F> {
+    fn is_excluded(&self, path: &Path) -> bool {
+        if self.excluded.is_empty() {
+            return false;
+        }
+        let norm = normalize_excluded(path);
+        self.excluded.contains(&norm)
+    }
     fn maybe_emit_progress(&self, current_path: &Path) {
         let Some(mut gate) = self.progress_gate.try_lock() else {
             return;
@@ -201,9 +216,13 @@ fn walk_dir_parallel<F: FnMut(ScanProgress) + Send>(
         let modified = modified_secs(&meta);
 
         if is_dir {
+            let entry_path = entry.path();
+            if ctx.is_excluded(&entry_path) {
+                continue;
+            }
             local_dirs.push(DirEntryItem {
                 name,
-                path: entry.path(),
+                path: entry_path,
                 modified,
             });
         } else {
@@ -274,6 +293,7 @@ pub fn scan_directory<F>(
     root: &Path,
     cancel: Arc<AtomicBool>,
     steam: &SteamCatalog,
+    excluded_paths: &[String],
     on_progress: F,
 ) -> Result<(ScanIndex, ScanStats), ScanError>
 where
@@ -283,10 +303,18 @@ where
         return Err(ScanError::NotFound(root.to_string_lossy().into_owned()));
     }
 
+    let excluded: Vec<String> = excluded_paths
+        .iter()
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .map(|s| normalize_excluded(Path::new(s)))
+        .collect();
+
     let started = Instant::now();
     let ctx = WalkContext {
         index: Mutex::new(ScanIndex::new(root.to_path_buf())),
         cancel: Arc::clone(&cancel),
+        excluded,
         files_count: AtomicU32::new(0),
         dirs_count: AtomicU32::new(1),
         inaccessible_count: AtomicU32::new(0),
@@ -337,7 +365,7 @@ mod tests {
 
         let cancel = Arc::new(AtomicBool::new(false));
         let steam = SteamCatalog::default();
-        let (index, stats) = scan_directory(root, cancel, &steam, |_| {}).expect("scan ok");
+        let (index, stats) = scan_directory(root, cancel, &steam, &[], |_| {}).expect("scan ok");
 
         assert_eq!(stats.total_bytes, 4_600);
         assert_eq!(stats.files, 3);
@@ -350,6 +378,19 @@ mod tests {
             .map(|id| index.node_name(id))
             .collect();
         assert_eq!(top_names, vec!["big", "small", "root.dat"]);
+
+        // Verificar que las rutas excluidas se omiten del escaneo
+        let excluded = vec![root.join("big").to_string_lossy().into_owned()];
+        let (_, stats_ex) = scan_directory(
+            root,
+            Arc::new(AtomicBool::new(false)),
+            &steam,
+            &excluded,
+            |_| {},
+        )
+        .expect("scan with exclusion ok");
+        assert_eq!(stats_ex.total_bytes, 600);
+        assert_eq!(stats_ex.files, 2);
     }
 
     #[test]
@@ -359,7 +400,7 @@ mod tests {
 
         let cancel = Arc::new(AtomicBool::new(true));
         let steam = SteamCatalog::default();
-        let result = scan_directory(dir.path(), cancel, &steam, |_| {});
+        let result = scan_directory(dir.path(), cancel, &steam, &[], |_| {});
         assert!(matches!(result, Err(ScanError::Cancelled)));
     }
 }

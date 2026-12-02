@@ -32,12 +32,14 @@ import SearchResults from "@/components/SearchResults.vue";
 import NodeContextMenu, { type ContextMenuState } from "@/components/NodeContextMenu.vue";
 import StatusBar from "@/components/StatusBar.vue";
 import { useScanStore } from "@/stores/scan";
+import { useBasketStore } from "@/stores/basket";
 import { useUiStore, type ViewMode } from "@/stores/ui";
 import { CATEGORY_META, categoryKeyFromIndex } from "@/lib/colors";
 import { formatBytes } from "@/lib/format";
 
 const router = useRouter();
 const scanStore = useScanStore();
+const basketStore = useBasketStore();
 const uiStore = useUiStore();
 
 const searchInputRef = ref<HTMLInputElement | null>(null);
@@ -194,6 +196,25 @@ function handleGlobalKeydown(event: KeyboardEvent): void {
   if (event.altKey && event.key === "ArrowRight") {
     event.preventDefault();
     void scanStore.goForward();
+    return;
+  }
+  if (event.key === "Delete" && !event.ctrlKey && !event.altKey && !event.metaKey) {
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+    const details = scanStore.selectedDetails;
+    if (!scanStore.hasRealIndex || !details || details.id === 0 || details.safety === 2) {
+      return;
+    }
+    event.preventDefault();
+    basketStore.toggleRealNode(details);
   }
 }
 

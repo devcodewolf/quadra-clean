@@ -17,6 +17,7 @@ import {
   type SortDir,
 } from "@/lib/bindings";
 import { useBasketStore } from "@/stores/basket";
+import { useSettingsStore } from "@/stores/settings";
 import { bytesToGb } from "@/lib/format";
 import {
   MOCK_CATEGORY_SHARES,
@@ -441,7 +442,8 @@ export const useScanStore = defineStore("scan", () => {
     };
 
     try {
-      await commands.startScan(nextPath, channel);
+      const excluded = useSettingsStore().excludedPaths;
+      await commands.startScan(nextPath, excluded.length > 0 ? excluded : null, channel);
     } catch (err) {
       scanError.value = err instanceof Error ? err.message : String(err);
       scanStatus.value = "error";

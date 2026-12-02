@@ -75,6 +75,7 @@ pub fn list_drives() -> Result<Vec<DriveInfo>, String> {
 #[specta::specta]
 pub fn start_scan(
     path: String,
+    excluded_paths: Option<Vec<String>>,
     on_event: Channel<ScanEvent>,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
@@ -98,15 +99,22 @@ pub fn start_scan(
 
     let index_slot = Arc::clone(&state.index);
     let steam_slot = Arc::clone(&state.steam);
+    let excluded = excluded_paths.unwrap_or_default();
 
     std::thread::spawn(move || {
         // Descubrir juegos de Steam instalados una vez por escaneo.
         let catalog = SteamCatalog::discover();
         *steam_slot.write() = catalog.clone();
 
-        let result = scan::scan_directory(&root, Arc::clone(&cancel_flag), &catalog, |progress| {
-            let _ = on_event.send(ScanEvent::Progress(progress));
-        });
+        let result = scan::scan_directory(
+            &root,
+            Arc::clone(&cancel_flag),
+            &catalog,
+            &excluded,
+            |progress| {
+                let _ = on_event.send(ScanEvent::Progress(progress));
+            },
+        );
 
         match result {
             Ok((new_index, stats)) => {

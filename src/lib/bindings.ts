@@ -8,7 +8,7 @@ export const commands = {
 	/**  Devuelve la lista de unidades montadas en el PC. */
 	listDrives: (options?: InvokeOptions) => __TAURI_INVOKE<DriveInfo[]>("list_drives", undefined, options),
 	/**  Inicia el escaneo en un hilo de fondo, emitiendo progreso cada ~100 ms por el canal. */
-	startScan: (path: string, onEvent: Channel<ScanEvent>, options?: InvokeOptions) => __TAURI_INVOKE<null>("start_scan", { path, onEvent }, options),
+	startScan: (path: string, excludedPaths: string[] | null, onEvent: Channel<ScanEvent>, options?: InvokeOptions) => __TAURI_INVOKE<null>("start_scan", { path, excludedPaths, onEvent }, options),
 	/**  Cancela el escaneo en curso (si lo hay) de forma inmediata. */
 	cancelScan: (options?: InvokeOptions) => __TAURI_INVOKE<void>("cancel_scan", undefined, options),
 	/**  Devuelve una página de hijos directos de `node_id` desde el índice en memoria. */

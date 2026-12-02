@@ -242,7 +242,7 @@ mod tests {
 
         let steam = SteamCatalog::default();
         let cancel = Arc::new(AtomicBool::new(false));
-        let (mut index, stats) = scan_directory(root, cancel, &steam, |_| {}).expect("scan");
+        let (mut index, stats) = scan_directory(root, cancel, &steam, &[], |_| {}).expect("scan");
         assert_eq!(stats.total_bytes, 5_500);
 
         let sub_id = index.children(0)[0];
