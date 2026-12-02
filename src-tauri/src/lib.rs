@@ -5,6 +5,7 @@ pub mod index;
 pub mod layout;
 pub mod rules;
 pub mod scan;
+pub mod suggestions;
 
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -39,6 +40,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
         commands::open_steam_uninstall,
         commands::search,
         commands::delete_items,
+        commands::get_suggestions,
     ])
 }
 

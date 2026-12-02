@@ -1,6 +1,6 @@
 import { computed, ref } from "vue";
 import { acceptHMRUpdate, defineStore } from "pinia";
-import type { NodeDetails } from "@/lib/bindings";
+import type { NodeDetails, SuggestionNodeItem } from "@/lib/bindings";
 import { MOCK_ITEMS, type MockScanItem } from "@/mocks/scanData";
 
 export type DeleteMode = "trash" | "permanent";
@@ -154,6 +154,46 @@ export const useBasketStore = defineStore("basket", () => {
     existing.files = files;
   }
 
+  function areSuggestionItemsInBasket(itemsToCheck: SuggestionNodeItem[]): boolean {
+    if (itemsToCheck.length === 0) return false;
+    const checkedIds = new Set(
+      realEntries.value.filter((e) => e.checked).map((e) => e.nodeId),
+    );
+    return itemsToCheck.every((item) => checkedIds.has(item.nodeId));
+  }
+
+  function toggleSuggestionItems(itemsToToggle: SuggestionNodeItem[]): void {
+    if (itemsToToggle.length === 0) return;
+
+    if (areSuggestionItemsInBasket(itemsToToggle)) {
+      removeRealNodes(itemsToToggle.map((item) => item.nodeId));
+      return;
+    }
+
+    for (const item of itemsToToggle) {
+      if (item.safety === 2) continue;
+      const existing = realEntries.value.find((e) => e.nodeId === item.nodeId);
+      if (existing) {
+        existing.checked = true;
+        existing.size = item.size;
+        existing.files = item.files;
+        continue;
+      }
+      realEntries.value.push({
+        nodeId: item.nodeId,
+        name: item.name,
+        path: item.path,
+        size: item.size,
+        files: item.files,
+        isDir: item.isDir,
+        category: item.category,
+        safety: item.safety,
+        safetyReason: item.safetyReason,
+        checked: true,
+      });
+    }
+  }
+
   function setDeleteMode(mode: DeleteMode): void {
     deleteMode.value = mode;
   }
@@ -179,6 +219,8 @@ export const useBasketStore = defineStore("basket", () => {
     removeRealNode,
     removeRealNodes,
     updateRealNodeSize,
+    areSuggestionItemsInBasket,
+    toggleSuggestionItems,
     setDeleteMode,
   };
 });

@@ -6,6 +6,7 @@ import {
   type BreadcrumbItem,
   type CategoryShare,
   type ChildNode,
+  type CleanupSuggestion,
   type DriveInfo,
   type NodeDetails,
   type ScanEvent,
@@ -87,8 +88,17 @@ export const useScanStore = defineStore("scan", () => {
   const searchLoading = ref<boolean>(false);
   const searchResponse = ref<SearchResponse | null>(null);
 
+  // Sugerencias reales de limpieza (Fase 9)
+  const realSuggestions = ref<CleanupSuggestion[]>([]);
+  const suggestionsLoading = ref<boolean>(false);
+
   let detailsSeq = 0;
   let searchSeq = 0;
+  let suggestionsSeq = 0;
+
+  const realSuggestionsTotalBytes = computed(() =>
+    realSuggestions.value.reduce((acc, s) => acc + s.totalBytes, 0),
+  );
 
   const hasActiveSearch = computed(
     () =>
@@ -288,6 +298,26 @@ export const useScanStore = defineStore("scan", () => {
     searchLoading.value = false;
   }
 
+  async function loadSuggestions(): Promise<void> {
+    if (!isTauriEnv()) return;
+    const seq = ++suggestionsSeq;
+    suggestionsLoading.value = true;
+    try {
+      const list = await commands.getSuggestions();
+      if (seq === suggestionsSeq) {
+        realSuggestions.value = list;
+      }
+    } catch {
+      if (seq === suggestionsSeq) {
+        realSuggestions.value = [];
+      }
+    } finally {
+      if (seq === suggestionsSeq) {
+        suggestionsLoading.value = false;
+      }
+    }
+  }
+
   function applyDeletionSummary(freedBytes: number, deletedIds: number[]): void {
     if (scanStats.value && freedBytes > 0) {
       scanStats.value = {
@@ -303,6 +333,7 @@ export const useScanStore = defineStore("scan", () => {
     indexRevision.value += 1;
     void loadDetails(selectedNodeId.value ?? currentNodeId.value);
     void loadCategoryBreakdown(currentNodeId.value);
+    void loadSuggestions();
     void loadDrives();
   }
 
@@ -372,6 +403,7 @@ export const useScanStore = defineStore("scan", () => {
     selectedNode.value = null;
     selectedDetails.value = null;
     categoryBreakdown.value = [];
+    realSuggestions.value = [];
     breadcrumbs.value = [];
     navHistory.value = [0];
     navIndex.value = 0;
@@ -395,6 +427,7 @@ export const useScanStore = defineStore("scan", () => {
         void refreshBreadcrumbs(0);
         void loadDetails(0);
         void loadCategoryBreakdown(0);
+        void loadSuggestions();
         return;
       }
       if (msg.event === "cancelled") {
@@ -489,11 +522,15 @@ export const useScanStore = defineStore("scan", () => {
     hasActiveSearch,
     suggestions,
     suggestionsTotalGb,
+    realSuggestions,
+    suggestionsLoading,
+    realSuggestionsTotalBytes,
     filteredTreeRows,
     categoryShares: MOCK_CATEGORY_SHARES,
     stats: MOCK_SCAN_STATS,
     loadDrives,
     loadDetails,
+    loadSuggestions,
     startScan,
     cancelScan,
     enterNode,

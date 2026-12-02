@@ -32,6 +32,8 @@ export const commands = {
 	 *  todas las protecciones de seguridad en Rust, actualizando los totales en memoria.
 	 */
 	deleteItems: (nodeIds: number[], mode: DeleteMode, options?: InvokeOptions) => __TAURI_INVOKE<DeleteSummary_Serialize>("delete_items", { nodeIds, mode }, options),
+	/**  Analiza el índice en memoria y devuelve grupos de limpieza sugerida sin bloquear la UI. */
+	getSuggestions: (options?: InvokeOptions) => __TAURI_INVOKE<CleanupSuggestion[]>("get_suggestions", undefined, options),
 };
 
 /* Types */
@@ -67,6 +69,18 @@ export type ChildrenPage = {
 	parentSize: number,
 	totalCount: number,
 	items: ChildNode[],
+};
+
+export type CleanupSuggestion = {
+	id: string,
+	title: string,
+	subtitle: string,
+	category: number,
+	safety: number,
+	totalBytes: number,
+	itemCount: number,
+	canAddToBasket: boolean,
+	items: SuggestionNodeItem[],
 };
 
 /**  Resultado individual por cada elemento intentado borrar. */
@@ -241,6 +255,18 @@ export type SearchResultItem = {
 export type SortBy = "size" | "name" | "modified";
 
 export type SortDir = "desc" | "asc";
+
+export type SuggestionNodeItem = {
+	nodeId: number,
+	name: string,
+	path: string,
+	size: number,
+	files: number,
+	isDir: boolean,
+	category: number,
+	safety: number,
+	safetyReason: string,
+};
 
 /**  Hijo destacado dentro de una carpeta para el panel de detalles. */
 export type TopChild = {

@@ -16,6 +16,7 @@ use crate::index::{
 use crate::layout::{self, TreemapRect};
 use crate::rules::{self, steam::SteamCatalog};
 use crate::scan::{self, ScanError, ScanEvent};
+use crate::suggestions::{self, CleanupSuggestion};
 use crate::AppState;
 
 /// Hijo destacado dentro de una carpeta para el panel de detalles.
@@ -392,4 +393,23 @@ pub async fn delete_items(
     })
     .await
     .map_err(|e| format!("Error al ejecutar el borrado: {e}"))?
+}
+
+/// Analiza el índice en memoria y devuelve grupos de limpieza sugerida sin bloquear la UI.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_suggestions(
+    state: State<'_, AppState>,
+) -> Result<Vec<CleanupSuggestion>, String> {
+    let index_arc = Arc::clone(&state.index);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let guard = index_arc.read();
+        let index = guard
+            .as_ref()
+            .ok_or_else(|| "No hay ningún escaneo activo".to_string())?;
+        Ok(suggestions::compute_suggestions(index))
+    })
+    .await
+    .map_err(|e| format!("Error al calcular sugerencias: {e}"))?
 }
